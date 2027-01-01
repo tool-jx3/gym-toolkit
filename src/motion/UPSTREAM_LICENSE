@@ -1,4 +1,4 @@
-這個檔案有兩份授權（各自的適用範圍寫在每一段的開頭）：TalktoFit 3D Exercises（MIT）與 gym3d（MIT）。
+這個檔案有三份授權（各自的適用範圍寫在每一段的開頭）：TalktoFit 3D Exercises（MIT）、gym3d（MIT）與 MoveKit 的動作資料（CC BY 4.0）。
 
 ----------------------------------------------------------------------
 
@@ -56,3 +56,16 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+----------------------------------------------------------------------
+
+MoveKit 動作資料（https://github.com/hasaneyldrm/exercises-dataset 的 data/）
+
+適用於 data/guides.json 與 data/facts.json：動作的說明、步驟、別名、難度、推或拉、MET。
+
+© MoveKit (https://movekit.com)
+Licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+改過的地方：由 scripts/guides.mjs 從簡體中文轉成繁體中文，並換成一般人看得懂的用詞；只留下本站有的動作。
+沒有使用它的影片與圖片（那些不在這個授權裡）。

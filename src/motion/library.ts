@@ -11,6 +11,7 @@ import {
   type Take,
 } from './codec';
 import { LIST_TEXT } from './data/list';
+import OWN_LIST from './data/own.json';
 import type { Frame } from './pose';
 import { sizedLegs } from './skin';
 
@@ -40,7 +41,49 @@ interface RawList {
   tools: string[];
   clips: RawClip[];
 }
+/** 本站自己擺的動作（scripts/poses/，瑜珈、皮拉提斯、伸展）：檔案接在原作的後面 */
+export interface OwnClip {
+  id: string;
+  zh: string;
+  en: string;
+  set: 'yoga' | 'pilates' | 'relax' | 'flow';
+  frames: number;
+  peak: number;
+  muscles: [index: number, share: number][];
+  wrong: [id: string, region: number, name: string][];
+  at: [number, number, number, number];
+  /** 別的說法，找得到用 */
+  also?: string;
+  steps: string[];
+  level: number;
+  force: number;
+  met: number;
+  /** 做多少 */
+  dose: string;
+  /** 停住不動的（算秒數） */
+  hold?: boolean;
+  /** 一次只做一邊 */
+  side?: boolean;
+  needs?: string[];
+  /** 適合暖身、收操 */
+  fits?: ('warm' | 'stretch')[];
+}
+export const OWN = OWN_LIST as unknown as readonly OwnClip[];
 export const LIST = JSON.parse(LIST_TEXT) as RawList;
+export const BASE_COUNT = LIST.clips.length;
+LIST.clips.push(
+  ...OWN.map(({ id, en, set, frames, peak, muscles, wrong, at }) => ({
+    id,
+    en,
+    set,
+    frames,
+    peak,
+    muscles,
+    mistakes: wrong,
+    at,
+    tools: [0],
+  })),
+);
 export const FRAME: Frame = { joints: LIST.joints, parents: LIST.parents };
 export const PIVOTS: Record<Sex, Vector3[]> = {
   male: LIST.pivots.male.map((p) => new Vector3(...p)),

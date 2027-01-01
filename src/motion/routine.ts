@@ -2,8 +2,9 @@
  * 暖身、訓練、收操伸展（規格 3.7）：哪些動作適合在什麼時候做、做多少，每塊肌肉各挑幾個。
  * 動作來自本站的動作庫，搭配與份量是本站自己排的。純計算。
  */
-import { type Clip, clipOf, trains } from './catalog';
+import { type Clip, clipOf, ownOf, trains } from './catalog';
 import { isHold, isTimed, oneSide } from './howto';
+import { OWN } from './library';
 
 export const PHASES = ['all', 'warm', 'train', 'stretch'] as const;
 export type Phase = (typeof PHASES)[number];
@@ -15,6 +16,11 @@ export const PHASE_LABEL: Record<Phase, string> = {
 };
 type Pick = readonly [dose: string, muscles: readonly number[]];
 
+/** 本站自己擺的瑜珈、皮拉提斯、伸展：適合在什麼時候做寫在動作裡 */
+const ownPicks = (when: 'warm' | 'stretch') =>
+  OWN.filter((c) => c.fits?.includes(when)).map(
+    (c) => [c.id, [c.dose, c.muscles.map(([m]) => m)]] as [string, Pick],
+  );
 /** 暖身：會動的，練之前做。後面是顧到哪幾塊肌肉（編號照 catalog 的 MUSCLES） */
 export const WARM: Readonly<Record<string, Pick>> = {
   'jumping-jack': ['1 分鐘', [14, 11, 9, 15, 0]],
@@ -52,6 +58,7 @@ export const WARM: Readonly<Record<string, Pick>> = {
   'band-curl': ['15 下，用很輕的', [13, 7]],
   'band-tricep-kickbacks': ['15 下，用很輕的', [10, 17]],
   'band-high-face-pull': ['15 下，用很輕的', [17, 6, 8]],
+  ...Object.fromEntries(ownPicks('warm')),
 };
 /** 收操伸展：停住慢慢呼吸，練完做 */
 export const STRETCH: Readonly<Record<string, Pick>> = {
@@ -88,11 +95,14 @@ export const STRETCH: Readonly<Record<string, Pick>> = {
   'dead-hang': ['20 秒', [20, 7]],
   'running-cooldown': ['5 分鐘', [0, 3, 14]],
   'cycling-cooldown': ['5 分鐘', [0, 1]],
+  ...Object.fromEntries(ownPicks('stretch')),
 };
 /** 只適合暖身或收操的，不算進訓練 */
 const LIGHT =
   /arm-circles|dislocates|pass-throughs|hip-circles|hamstring-sweeps|squat-to-stand|-warmup|-cooldown|(?<!calf-)stretch(?!ed)/;
 const isTraining = (c: Clip): boolean =>
+  ownOf(c.id) ? c.group === 'pilates' || !ownOf(c.id)!.fits?.length : training(c);
+const training = (c: Clip): boolean =>
   !LIGHT.test(c.id) &&
   (c.group !== 'mobility' || /^neck-|single-leg-balance/.test(c.id)) &&
   c.id !== 'scapular-pull-up';
@@ -110,6 +120,8 @@ export function suits(c: Clip, phase: Phase, muscle = -1): boolean {
 export function amountOf(c: Clip, phase: Phase): string {
   if (phase === 'warm' && WARM[c.id]) return WARM[c.id]![0];
   if (phase === 'stretch' && STRETCH[c.id]) return STRETCH[c.id]![0];
+  const own = ownOf(c.id);
+  if (own) return own.dose;
   if (!isTraining(c)) return (STRETCH[c.id] ?? WARM[c.id])?.[0] ?? '慢慢做 8～10 下';
   const side = oneSide(c) ? '每邊 ' : '';
   if (c.group === 'cardio') return '10～20 分鐘，用還能講短句的速度';

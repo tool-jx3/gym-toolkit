@@ -1,6 +1,6 @@
 /** 動作庫（規格 3.5）：分類、肌肉、部位、器材的中文名稱與搜尋。純計算。 */
 import FACTS from './data/facts.json';
-import { LIST } from './library';
+import { LIST, OWN, type OwnClip } from './library';
 import { MISTAKES, NAMES } from './names';
 
 /** 分類：代號與原作的分組 */
@@ -20,7 +20,9 @@ const SETS = {
   core: ['m_core'],
   power: ['n_power'],
   straps: ['p_straps'],
-  mobility: ['q_mobility'],
+  mobility: ['q_mobility', 'relax'],
+  yoga: ['yoga', 'flow'],
+  pilates: ['pilates'],
   cardio: ['r_cardio'],
 } as const;
 export type GroupId = keyof typeof SETS;
@@ -42,6 +44,8 @@ export const GROUP_LABEL: Record<GroupId, string> = {
   power: '爆發與跳躍',
   straps: '懸吊訓練',
   mobility: '伸展與活動度',
+  yoga: '瑜珈',
+  pilates: '皮拉提斯',
   cardio: '有氧與運動',
 };
 const groupOf = new Map<string, GroupId>(
@@ -106,6 +110,13 @@ export const LEVELS = ['入門', '中等', '進階'] as const;
 export const FORCES = ['推', '拉', '彎腰拉起', '停住不動', '其他'] as const;
 /** scripts/guides.mjs 寫的：難度、怎麼用力、MET、是不是一次動好幾個關節、別的名稱 */
 type Facts = [level: number, force: number, met: number, compound: number, also: string];
+const own = new Map(OWN.map((c) => [c.id, c]));
+/** 本站自己擺的動作：說明、份量寫在一起 */
+export const ownOf = (id: string): OwnClip | undefined => own.get(id);
+const factsOf = (id: string): Facts | undefined => {
+  const c = own.get(id);
+  return c ? [c.level, c.force, c.met, 1, c.also ?? ''] : facts[id];
+};
 const facts = FACTS as unknown as Readonly<Record<string, Facts | undefined>>;
 
 /** 做得太快：沒有另外的動作，用正確的動作播兩倍快 */
@@ -138,10 +149,10 @@ export interface Clip {
 }
 export const CLIPS: readonly Clip[] = LIST.clips.map((c) => {
   const seconds = c.frames / 30;
-  const [level, force, met, compound] = facts[c.id] ?? [0, 4, 3, 0];
+  const [level, force, met, compound] = factsOf(c.id) ?? [0, 4, 3, 0];
   return {
     id: c.id,
-    name: NAMES[c.id] ?? c.en,
+    name: own.get(c.id)?.zh ?? NAMES[c.id] ?? c.en,
     en: c.en,
     group: groupOf.get(c.set)!,
     seconds,
@@ -196,7 +207,11 @@ const ALSO: readonly (readonly [when: RegExp, words: string])[] = [
   [/側腹/, '腹斜肌'],
   [/大腿後側/, '腿後肌'],
 ];
-const GROUP_ALSO: Partial<Record<GroupId, string>> = { mobility: '拉筋 暖身' };
+const GROUP_ALSO: Partial<Record<GroupId, string>> = {
+  mobility: '拉筋 暖身',
+  yoga: '瑜伽 yoga 伸展',
+  pilates: '普拉提 彼拉提斯 pilates 核心訓練',
+};
 const words = new Map(
   CLIPS.map((c) => {
     const zh = [
@@ -206,7 +221,7 @@ const words = new Map(
     ].join(' ');
     const also = ALSO.filter(([when]) => when.test(zh)).map(([, w]) => w);
     const group = [GROUP_LABEL[c.group], GROUP_ALSO[c.group] ?? ''];
-    const also2 = facts[c.id]?.[4] ?? '';
+    const also2 = factsOf(c.id)?.[4] ?? '';
     const en = [also2, c.en, c.id, ...c.muscles.map(([i]) => LIST.muscles[i])];
     return [c.id, [zh, ...group, ...also, ...en].join(' ').toLowerCase()];
   }),

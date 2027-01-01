@@ -85,7 +85,7 @@ function packageNotices(): { rows: string[]; texts: string[] } {
 }
 
 /** 主程式與 Worker 都要掛；upstream：原作的授權全文（只有主程式那一份要給） */
-export function notices(upstream?: string): Plugin {
+export function notices(upstream: readonly string[] = []): Plugin {
   return {
     name: 'third-party-notices',
     apply: 'build',
@@ -97,7 +97,7 @@ export function notices(upstream?: string): Plugin {
           if (dir) packages.add(dir);
         }
       }
-      if (!upstream) return;
+      if (!upstream.length) return;
       const { rows, texts } = packageNotices();
       this.emitFile({
         type: 'asset',
@@ -105,18 +105,15 @@ export function notices(upstream?: string): Plugin {
         source: [
           '# 第三方授權',
           '',
-          '建置時自動產生：打包進來的 npm 套件，以及動作、身體、器材資料的原作。',
+          '建置時自動產生：打包進來的 npm 套件，以及動作、身體、器材資料與偵測人的模型的原作。',
           '',
           '| 套件 | 版本 | 授權 | 網址 |',
           '|---|---|---|---|',
           ...rows,
           '',
-          '## 動作、身體、器材的資料',
+          '## 動作、身體、器材的資料，偵測人的模型',
           '',
-          '```',
-          readText(upstream),
-          '```',
-          '',
+          ...upstream.flatMap((f) => ['```', readText(f), '```', '']),
           '## 套件的授權全文',
           '',
           ...texts,

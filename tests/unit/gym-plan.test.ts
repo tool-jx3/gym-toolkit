@@ -206,6 +206,21 @@ describe('專案檔', () => {
     expect(d.log[0]).toMatchObject({ clip: 'push-up', kg: 0, n: 5 });
     expect(normalize(JSON.parse(JSON.stringify(d)))).toEqual(d);
   });
+  it('toolkit 收在 kept 的瑜珈放回紀錄與訓練表', () => {
+    const base = initialDoc();
+    const day = base.plan[0]!;
+    const yoga = { id: 'a', clip: 'yoga-tree', date: '2027-01-02', kg: 0, n: 30 };
+    const item = { id: 'b', clip: 'yoga-tree', pick: true, own: '' };
+    const push = { id: 'c', clip: 'push-up', date: '2027-01-03', kg: 0, n: 5 };
+    const d = normalize({
+      ...base,
+      log: [push],
+      kept: { log: [yoga], items: [{ day: day.id, item }] },
+    });
+    expect(d.log).toEqual([yoga, push]);
+    expect(d.plan[0]!.items).toEqual([...day.items, item]);
+    expect(d).not.toHaveProperty('kept');
+  });
 });
 
 describe('圖與文字', () => {

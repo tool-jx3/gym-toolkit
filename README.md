@@ -53,7 +53,7 @@ npm run e2e        # 先建置，再用瀏覽器測（第一次要 npx playwrigh
 從 [tool-jx3/toolkit](https://github.com/tool-jx3/toolkit) 的「健身與運動動作」抽出來，之後各自維護。
 
 - **專案檔通用**：在 toolkit 存的專案檔可以在這裡打開，反過來也可以。
-- **瀏覽器裡的紀錄**：存的位置和 toolkit 相同（`trpg-toolkit:gym-motion`、`trpg-toolkit:gym-plan`）。兩個網站在同一個網域（例如都在 `tool-jx3.github.io`）時是同一份紀錄；網域不同時要用專案檔搬過來。改這兩個名稱會讓舊紀錄讀不到。
+- **瀏覽器裡的紀錄**：存的位置和 toolkit 相同（`trpg-toolkit:gym-motion`、`trpg-toolkit:gym-plan`）。兩個網站在同一個網域（例如都在 `tool-jx3.github.io`）時是同一份紀錄；網域不同時要用專案檔搬過來。改這兩個名稱會讓舊紀錄讀不到。toolkit 沒有的動作（瑜珈、皮拉提斯、伸展）在那邊會收在 `kept`，這裡打開時放回去。
 - **沒有搬過來的**：把姿勢送到人物姿勢參考、角色提示詞、布料皺褶、立體捏角色，以及換圖上的字型、全站的素材庫與備份頁。
 
 ## 授權

@@ -108,8 +108,29 @@ function tidyDay(raw: unknown, used: Set<string>): Day {
       }),
   };
 }
-export function normalize(raw: unknown): PlanDoc {
+/** toolkit 那邊沒有瑜珈、皮拉提斯、伸展，會把它們收在 `kept`（兩個網站共用這份存檔）：放回紀錄與訓練表 */
+function unkeep(raw: unknown): Record<string, unknown> {
   const r = asRecord(raw);
+  const kept = asRecord(r.kept);
+  const log = asArray(kept.log);
+  const items = asArray(kept.items).map(asRecord);
+  const dateOf = (v: unknown) => asText(asRecord(v).date, '', 10);
+  return {
+    ...r,
+    log: log.length
+      ? [...asArray(r.log), ...log].sort((a, b) => dateOf(a).localeCompare(dateOf(b)))
+      : r.log,
+    plan: items.length
+      ? asArray(r.plan).map((v) => {
+          const day = asRecord(v);
+          const mine = items.filter((x) => x.day === day.id).map((x) => x.item);
+          return { ...day, items: [...asArray(day.items), ...mine] };
+        })
+      : r.plan,
+  };
+}
+export function normalize(raw: unknown): PlanDoc {
+  const r = unkeep(raw);
   const d = initialDoc();
   const me = asRecord(r.me);
   const used = new Set<string>();

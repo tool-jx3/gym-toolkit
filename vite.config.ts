@@ -20,6 +20,6 @@ export default defineConfig({
     outDir: path.join(dir, 'dist'),
     emptyOutDir: true,
     target: 'es2022',
-    chunkSizeWarningLimit: 900,
+    chunkSizeWarningLimit: 1000,
   },
 });

@@ -66,7 +66,7 @@ async function save(page: Page, name: string): Promise<{ name: string; bytes: Bu
 
 test('找動作、篩選、播放、停在一格', async ({ page }) => {
   const errors = await open(page);
-  await expect(page.getByTestId('gym-count')).toHaveText('一共 680 個動作。');
+  await expect(page.getByTestId('gym-count')).toHaveText('一共 761 個動作。');
   await page.getByRole('switch', { name: '換動作時馬上播放' }).click();
   /* 第一個「全部」是什麼時候做，第二個是分類 */
   await page.getByRole('radio', { name: '全部', exact: true }).nth(1).click();
@@ -102,7 +102,7 @@ test('找動作、篩選、播放、停在一格', async ({ page }) => {
     await on(page, (c) => c.clips.find((v) => v.id === c.doc().clip)?.tools.map((i) => c.tools[i])),
   ).toContain('啞鈴');
   await button(page, '清掉篩選').click();
-  await expect(page.getByTestId('gym-count')).toHaveText('一共 680 個動作。');
+  await expect(page.getByTestId('gym-count')).toHaveText('一共 761 個動作。');
   expect(errors).toEqual([]);
 });
 
@@ -268,7 +268,7 @@ test('點肌肉列出動作、暖身與伸展、做法、腿的粗細', async ({
   await expect(page.getByRole('combobox', { name: '練哪裡' })).toContainText(name);
   await expect(page.getByTestId('gym-count')).toHaveText(/^符合的有 \d+ 個動作。$/);
   await button(page, '列出全部').click();
-  await expect(page.getByTestId('gym-count')).toHaveText('一共 680 個動作。');
+  await expect(page.getByTestId('gym-count')).toHaveText('一共 761 個動作。');
 
   await page.getByRole('radio', { name: '收操伸展' }).click();
   await expect(page.getByTestId('gym-count')).toHaveText(/^符合的有 \d\d 個動作。$/);

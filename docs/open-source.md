@@ -47,6 +47,10 @@
 
 沒有寫授權的：[genneel/free-trainer](https://github.com/genneel/free-trainer)，「訓練表與紀錄」已經參考過它的功能。
 
+## 找過但沒有的
+
+- **瑜珈、皮拉提斯的動作說明或立體動作**：2027-01-01 沒有找到標了開放授權的。Yoga_Poses-Dataset 沒有寫授權；Roboflow 上的是照片；Posecode 是雙授權；mannequin.js 是 GPL。所以自己擺姿勢、自己寫說明（[motion.md](motion.md) 3.13）。
+
 ## 最適合先做的
 
 1. **組間休息計時與槓片計算**：不需要新資料，參考 gymcoach 與 workouts-pwa。

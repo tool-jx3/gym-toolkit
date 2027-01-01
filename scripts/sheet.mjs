@@ -75,6 +75,7 @@ const url = await page.evaluate(async (list) => {
         shadow: true,
         backdrop: false,
         lines: true,
+        lineWidth: 90,
         ink: '#2b2622',
         sun: -35,
         sunHeight: 50,

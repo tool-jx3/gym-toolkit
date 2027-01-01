@@ -2,7 +2,7 @@
  * 怎麼做、要準備什麼（規格 3.10）：680 個動作照動作的樣子分成幾十種，一種寫一份步驟，手上拿什麼再填進去。
  * 步驟是本站自己寫的一般做法。純計算。
  */
-import { type Clip, TOOLS } from './catalog';
+import { type Clip, ownOf, TOOLS } from './catalog';
 
 const has = (c: Clip, tool: string) => c.tools.some((i) => TOOLS[i] === tool);
 /** 編號與中文名稱放在一起找 */
@@ -1191,6 +1191,8 @@ export function wayOf(c: Clip): Way | null {
 }
 /** 一步一步怎麼做 */
 export function stepsOf(c: Clip): string[] {
+  const own = ownOf(c.id);
+  if (own) return own.steps;
   const hold = load(c);
   const loaded = c.tools.some((i) => !['徒手', '其他'].includes(TOOLS[i]!));
   return (wayOf(c)?.steps ?? []).map((s) =>
@@ -1203,12 +1205,14 @@ export function stepsOf(c: Clip): string[] {
   );
 }
 /** 一次只做一邊：次數是每邊的 */
-export const oneSide = (c: Clip): boolean =>
+export const oneSide = (c: Clip): boolean => (ownOf(c.id) ? !!ownOf(c.id)!.side : isOneSide(c));
+const isOneSide = (c: Clip): boolean =>
   /single|unilateral|split-squat|lunge(?!-sprint)|dead-bug|step-up|step-down|side-plank|side-bend|copenhagen|pistol|kneeling-hip-flexor|open-book|mermaid|quadruped|bird-dog|curtsy|concentration|meadows|windmill|get-up|suitcase|clamshell|fire-hydrants|chop|pallof|knee-to-wall|leg-swings|hip-circles|knee-hugs|spiderman|worlds-greatest|wrist-(ex|fl)|lateral-neck|cossack|kickback(?!s)|hip-abduction|side-hop/.test(
     c.id,
   ) && !/machine-hip-abduction|dumbbell-tricep-kickback/.test(c.id);
 /** 停住不動的動作：算秒數，不算次數 */
-export const isHold = (c: Clip): boolean =>
+export const isHold = (c: Clip): boolean => (ownOf(c.id) ? !!ownOf(c.id)!.hold : holds(c));
+const holds = (c: Clip): boolean =>
   /plank(?!-lateral)|-hold|dead-hang|towel-hang|wall-sit|isometric|carry|plate-pinch|balance$|stretch(?!-sweeps)|chest-opener|thomas/.test(
     c.id,
   ) && !/renegade|prying/.test(c.id);
@@ -1273,6 +1277,8 @@ const machineOf = ({ id }: Clip): string =>
   ).find(([when]) => when.test(id))?.[1] ?? '健身房的這台機器';
 /** 要準備的東西；什麼都不用時是空的 */
 export function needsOf(c: Clip): string[] {
+  const own = ownOf(c.id);
+  if (own) return own.needs ?? [];
   const tools = c.tools.map((i) => TOOLS[i]!);
   const out = tools
     .filter((t) => t !== '徒手' && t !== '其他')

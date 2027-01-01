@@ -13,6 +13,7 @@ import {
   GROUPS,
   LEVELS,
   MUSCLES,
+  ownOf,
   REGIONS,
   TOOLS,
   trains,
@@ -35,6 +36,7 @@ import {
   gearsOf,
   type Kit,
   LIST,
+  OWN,
   PIVOTS,
   packOf,
   SEXES,
@@ -79,9 +81,10 @@ const doc = (clip: string, more = {}) => normalize({ ...initialDoc(), clip, ...m
 const zh = /[\u4e00-\u9fff]/;
 
 describe('動作庫', () => {
-  it('680 個：編號與名稱不重複，中文、英文、分類、肌肉、縮圖都有', () => {
-    expect(CLIPS).toHaveLength(680);
-    expect(new Set(CLIPS.map((c) => c.id)).size).toBe(680);
+  it('761 個（原作 680 個，自己擺的 81 個）：編號與名稱不重複，中文、英文、分類、肌肉、縮圖都有', () => {
+    expect(CLIPS).toHaveLength(761);
+    expect(OWN).toHaveLength(81);
+    expect(new Set(CLIPS.map((c) => c.id)).size).toBe(761);
     const names = CLIPS.map((c) => c.name);
     expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
     for (const c of CLIPS) {
@@ -106,7 +109,9 @@ describe('動作庫', () => {
   });
   it('常見的錯誤都有中文與部位；同一個動作裡不重複', () => {
     for (const c of CLIPS) {
-      expect(c.mistakes.length, c.id).toBeGreaterThan(0);
+      /* 躺著休息的、一整套連續的沒有另外擺錯誤的做法 */
+      if (!/legs-up-wall|corpse|sun-salutation/.test(c.id))
+        expect(c.mistakes.length, c.id).toBeGreaterThan(0);
       expect(new Set(c.mistakes.map((m) => m.id)).size, c.id).toBe(c.mistakes.length);
       for (const m of c.mistakes) {
         expect(m.name, c.id).toMatch(zh);
@@ -395,7 +400,7 @@ describe('設定、匯出、提示詞', () => {
     expect(d).toMatchObject({ clip: FIRST, mistake: '', speed: 200, sex: 'male', long: 256 });
     expect(d.at).toBe(clipOf(FIRST)!.seconds);
     expect(normalize(JSON.parse(JSON.stringify(doc('push-up'))))).toEqual(doc('push-up'));
-    expect(LIST.clips).toHaveLength(680);
+    expect(LIST.clips).toHaveLength(761);
     expect(TOOL_ID).toBe('gym-motion');
   });
   it('時刻、格數、大小、檔名', () => {
@@ -433,7 +438,7 @@ describe('設定、匯出、提示詞', () => {
 
 describe('怎麼做、什麼時候做', () => {
   it('每個動作都有做法，沒有留下記號；每一種做法都用得到', () => {
-    const used = new Set(CLIPS.map((c) => wayOf(c)));
+    const used = new Set(CLIPS.filter((c) => !ownOf(c.id)).map((c) => wayOf(c)));
     expect(used.has(null)).toBe(false);
     expect(used.size).toBe(WAYS.length);
     for (const c of CLIPS) {
@@ -510,5 +515,45 @@ describe('詳細說明', () => {
   it('大陸的說法也找得到', () => {
     const got = CLIPS.filter((c) => finds(c, '硬舉'));
     expect(got.length).toBeGreaterThan(20);
+  });
+});
+
+describe('瑜珈、皮拉提斯、伸展', () => {
+  it('每個都有步驟、份量；份量的寫法和停住、換邊對得起來', () => {
+    for (const o of OWN) {
+      const c = clipOf(o.id)!;
+      expect(stepsOf(c), o.id).toHaveLength(4);
+      for (const s of stepsOf(c)) expect(s, o.id).toMatch(/[\u4e00-\u9fff].*。$/);
+      expect(amountOf(c, 'all'), o.id).toBe(o.dose);
+      if (oneSide(c)) expect(o.dose, o.id).toMatch(/每邊/);
+      expect([...needsOf(c)], o.id).toEqual(o.needs ?? []);
+    }
+  });
+  it('腳踩在地上，沒有人掉到地板下面', () => {
+    for (const o of OWN)
+      for (const sex of SEXES) {
+        const kit = kitFor(o.id, sex);
+        const out = new Float32Array(kit.skin.rest.length);
+        for (const phase of [0, o.peak]) {
+          bend(
+            kit.skin,
+            poseOf(shotAt(doc(o.id, { sex }), kit, phase * clipOf(o.id)!.seconds)),
+            FRAME.joints,
+            out,
+          );
+          let low = Infinity;
+          for (let i = 1; i < out.length; i += 3) low = Math.min(low, out[i]!);
+          expect(low, `${o.id} ${sex} ${phase}`).toBeGreaterThan(-4);
+          expect(low, `${o.id} ${sex} ${phase}`).toBeLessThan(4);
+        }
+      }
+  }, 60_000);
+  it('打常見的說法找得到', () => {
+    const names = (q: string) => CLIPS.filter((c) => finds(c, q)).map((c) => c.name);
+    expect(names('瑜珈').length).toBeGreaterThan(40);
+    expect(names('瑜伽')).toContain('下犬式');
+    expect(names('皮拉提斯').length).toBeGreaterThanOrEqual(24);
+    expect(names('太陽禮拜')).toEqual(['拜日式']);
+    expect(names('梨狀肌')).toContain('仰臥 4 字臀部伸展');
   });
 });

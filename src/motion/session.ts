@@ -7,7 +7,7 @@ import { TOOL_ID } from './model';
 import type { Phase } from './routine';
 import type { GymStage } from './stage';
 
-export type TabId = 'clips' | 'study' | 'look' | 'output';
+export type TabId = 'clips' | 'study' | 'compare' | 'look' | 'output';
 /** best＝這個動作最清楚的角度、guide＝看得出這種錯誤的角度 */
 export type AngleId = PlainAngle | 'best' | 'guide';
 interface View {
@@ -27,6 +27,8 @@ interface View {
   force: number;
   /** 做法看詳細的那一份 */
   detail: boolean;
+  /** 和哪一個動作比較；空的＝最像的 */
+  other: string;
   /** 暖身、訓練、收操伸展 */
   phase: Phase;
   output: 'image' | 'movie' | 'model' | 'ai';
@@ -57,6 +59,7 @@ export const useView = createPreviewStore<View>(TOOL_ID, {
   level: -1,
   force: -1,
   detail: false,
+  other: '',
   phase: 'all',
   output: 'image',
   kinds: ['doll'],

@@ -232,3 +232,16 @@ export const finds = (c: Clip, query: string): boolean =>
     .toLowerCase()
     .split(/\s+/)
     .every((w) => words.get(c.id)!.includes(w));
+/** 用到的肌肉有多像（0～1） */
+export function alike(a: Clip, b: Clip): number {
+  const dot = (x: Clip, y: Clip) =>
+    x.muscles.reduce((s, [m, v]) => s + v * (y.muscles.find(([k]) => k === m)?.[1] ?? 0), 0);
+  return dot(a, b) / (Math.sqrt(dot(a, a) * dot(b, b)) || 1);
+}
+/** 練差不多地方的動作，最像的在前面；同一類的優先 */
+export const similar = (c: Clip, n = 12): Clip[] =>
+  CLIPS.filter((x) => x.id !== c.id)
+    .map((x) => [x, alike(c, x) + (x.group === c.group ? 0.1 : 0)] as const)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, n)
+    .map(([x]) => x);

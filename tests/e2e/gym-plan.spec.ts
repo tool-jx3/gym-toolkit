@@ -38,7 +38,7 @@ test('排一週：天數、器材、目標、換一個、拿掉、復原、改�
 
 test('啞鈴重量：照體重、經驗、單位換', async ({ page }) => {
   const errors = await openTool(page, ID);
-  await tab(page, '啞鈴重量');
+  await tab(page, '拿多重');
   const start = page.getByTestId('plan-start');
   const first = await start.textContent();
   await radio(page, '一年以上');
@@ -118,5 +118,40 @@ test('手機寬度：不會橫向捲動', async ({ page }) => {
   const errors = await openTool(page, ID);
   await expect(page.getByTestId('plan-day').first()).toBeVisible();
   await noSideScroll(page);
+  expect(errors).toEqual([]);
+});
+
+test('槓片、練到哪裡的圖、CSV 存出去再讀回來', async ({ page }) => {
+  const errors = await openTool(page, ID);
+  await tab(page, '拿多重');
+  await fill(page, '想要一共多重', '100');
+  await expect(page.getByTestId('plan-plates')).toContainText('兩邊各掛 25、15 kg');
+  await page.getByRole('button', { name: '25', exact: true }).click();
+  await expect(page.getByTestId('plan-plates')).toContainText('兩邊各掛 20、20 kg');
+  await expect(page.getByTestId('plan-warm').getByRole('listitem')).toHaveCount(4);
+  await radio(page, '練到哪裡');
+  await expect(page.getByTestId('plan-below')).toContainText(/組/);
+  await radio(page, '這七天的紀錄');
+  await expect(page.getByTestId('plan-below')).toContainText('這七天還沒有紀錄');
+  await tab(page, '紀錄');
+  await page.getByRole('button', { name: '記下這一組' }).click();
+  await page.getByRole('button', { name: /搬紀錄/ }).click();
+  const csv = await download(page, () => page.getByRole('button', { name: '存成 CSV' }).click());
+  const body = (await bytesOf(csv)).toString('utf8');
+  expect(body).toContain('日期,動作,重量（公斤）');
+  const open = async (text: string) => {
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      page.getByRole('button', { name: '從 CSV 加進來' }).click(),
+    ]);
+    await chooser.setFiles({ name: 'log.csv', mimeType: 'text/csv', buffer: Buffer.from(text) });
+  };
+  await open(body);
+  await expect(page.getByText('沒有新的紀錄可以加').first()).toBeVisible();
+  await open(
+    'Date,Exercise Name,Weight,Reps\n2026-12-01,Squat (Barbell),60,5\n2026-12-01,Nope,1,1',
+  );
+  await expect(page.getByText('加了 1 組紀錄').first()).toBeVisible();
+  await expect(page.getByText(/認不出來.*Nope/)).toBeVisible();
   expect(errors).toEqual([]);
 });

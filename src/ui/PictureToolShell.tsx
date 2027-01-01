@@ -87,7 +87,6 @@ export function PictureToolShell<D extends object>({
       }
       preview={
         <div className="flex min-w-0 flex-col gap-3">
-          {above}
           {views.length > 1 && (
             <Segmented
               aria-label="預覽"
@@ -96,6 +95,7 @@ export function PictureToolShell<D extends object>({
               options={views.map((v) => ({ value: v.value, label: v.label }))}
             />
           )}
+          {above}
           <PictureStage
             {...stage}
             picture={picture}

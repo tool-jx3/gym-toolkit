@@ -20,8 +20,8 @@
 |---|---|---|
 | [cadenburleson/fitnit-anatomy](https://github.com/cadenburleson/fitnit-anatomy)（1★） | 程式 MIT，模型與資料 CC BY 4.0 | 162 塊肌肉，每個動作分主要、次要、穩定三種角色 |
 | [MarosMacko/human-muscle-rig](https://github.com/MarosMacko/human-muscle-rig) | 程式 MIT，模型 CC BY 4.0 | 男女身體、328 個部位、118 個關節、GLB |
-| [bananakiu/rep](https://github.com/bananakiu/rep) | 程式與文字 MIT，骨架 CC BY 4.0 | 兩種做法並排比較，附 50 篇論文 |
-| [Jsplice/MuscleMap](https://github.com/Jsplice/MuscleMap)（24★） | MIT | 正面與背面、男女的肌肉熱度圖 |
+| [bananakiu/rep](https://github.com/bananakiu/rep) | 程式與文字 MIT，骨架 CC BY 4.0 | 兩種做法並排比較，附 50 篇論文。**「比較」分頁參考它的功能**，程式自己寫 |
+| [Jsplice/MuscleMap](https://github.com/Jsplice/MuscleMap)（24★） | MIT | 正面與背面、男女的肌肉熱度圖。**「練到哪裡」參考它的呈現**，用自己的立體身體畫 |
 | [giavinh79/react-body-highlighter](https://github.com/giavinh79/react-body-highlighter)（58★） | MIT | React 的平面肌肉圖 |
 
 ### 訓練工具
@@ -29,8 +29,8 @@
 | 專案 | 授權 | 有什麼 |
 |---|---|---|
 | [SAMARTHJAISWAL/repcount](https://github.com/SAMARTHJAISWAL/repcount)（0★） | MIT，用到的 MediaPipe 是 Apache-2.0 | 用鏡頭數深蹲、伏地挺身、彎舉、開合跳幾下，影像不離開裝置 |
-| [gymcoach-app/gymcoach](https://github.com/gymcoach-app/gymcoach)（220★） | MIT | 組間休息計時、槓片計算、暖身重量、A4 訓練表；要自己架伺服器 |
-| [reiganarmstrong/workouts-pwa](https://github.com/reiganarmstrong/workouts-pwa)（0★） | MIT | 離線紀錄、休息計時、槓片計算、讀 Strong 的 CSV |
+| [gymcoach-app/gymcoach](https://github.com/gymcoach-app/gymcoach)（220★） | MIT | 組間休息計時、槓片計算、暖身重量、A4 訓練表；要自己架伺服器。**前三項參考它的功能**，程式自己寫 |
+| [reiganarmstrong/workouts-pwa](https://github.com/reiganarmstrong/workouts-pwa)（0★） | MIT | 離線紀錄、休息計時、槓片計算、讀 Strong 的 CSV。**搬紀錄參考它的功能**，程式自己寫 |
 | [Snouzy/workout-cool](https://github.com/Snouzy/workout-cool)（8.8k★） | MIT | 依器材與肌肉排課；動作影片的授權沒有寫，不要用 |
 | [Vincenius/workout-lol](https://github.com/Vincenius/workout-lol)（1.6k★） | MIT | 依器材與肌肉排課；動作影片的授權沒有寫，不要用 |
 
@@ -51,9 +51,6 @@
 
 - **瑜珈、皮拉提斯的動作說明或立體動作**：2027-01-01 沒有找到標了開放授權的。Yoga_Poses-Dataset 沒有寫授權；Roboflow 上的是照片；Posecode 是雙授權；mannequin.js 是 GPL。所以自己擺姿勢、自己寫說明（[motion.md](motion.md) 3.13）。
 
-## 最適合先做的
+## 還沒做的
 
-1. **組間休息計時與槓片計算**：不需要新資料，參考 gymcoach 與 workouts-pwa。
-2. **一週練到哪裡的肌肉熱度圖**：用現有的立體身體就能畫，參考 MuscleMap 的呈現方式。
-3. ~~補上難度、推或拉的篩選~~：已經用 MoveKit 的資料做好。
-4. **用鏡頭數次數**：參考 repcount；要另外下載偵測姿勢的模型。
+- **用鏡頭數次數**：參考 repcount；要另外下載偵測姿勢的模型。

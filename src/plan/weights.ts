@@ -111,3 +111,48 @@ export const oneRep = (kg: number, reps: number): number => (reps <= 1 ? kg : kg
 /** 做得起這麼多下的重量 */
 export const forReps = (best: number, reps: number): number =>
   reps <= 1 ? best : best / (1 + reps / 30);
+
+/* ---------- 槓片 ---------- */
+
+/** 一個槓片多重 */
+export const PLATES: Record<Unit, readonly number[]> = {
+  kg: [25, 20, 15, 10, 5, 2.5, 1.25],
+  lb: [45, 35, 25, 10, 5, 2.5],
+};
+export const BARS: Record<Unit, readonly number[]> = {
+  kg: [20, 15, 10, 7.5],
+  lb: [45, 35, 25, 15],
+};
+/** 兩邊各掛哪幾片：從大片開始放；剛好湊不到時取不超過的 */
+export function platesFor(
+  target: number,
+  bar: number,
+  sizes: readonly number[],
+): { side: number[]; total: number } {
+  let left = Math.round(((target - bar) / 2) * 100) / 100;
+  const side: number[] = [];
+  for (const p of [...sizes].sort((a, b) => b - a))
+    while (left >= p && side.length < 20) {
+      side.push(p);
+      left = Math.round((left - p) * 100) / 100;
+    }
+  return { side, total: Math.round((bar + side.reduce((a, p) => a + p, 0) * 2) * 100) / 100 };
+}
+/** 正式做之前，一組一組往上加：空槓、四成、六成、八成；太接近的跳過 */
+export function warmSets(
+  target: number,
+  bar: number,
+  sizes: readonly number[],
+): { weight: number; reps: number }[] {
+  const out = [{ weight: bar, reps: 10 }];
+  for (const [share, reps] of [
+    [0.4, 8],
+    [0.6, 5],
+    [0.8, 3],
+  ] as const) {
+    const { total } = platesFor(target * share, bar, sizes);
+    if (total - out.at(-1)!.weight >= target * 0.1 && total < target)
+      out.push({ weight: total, reps });
+  }
+  return target > bar ? out : [];
+}

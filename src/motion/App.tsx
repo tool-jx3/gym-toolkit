@@ -29,6 +29,7 @@ import {
   momentNow,
   setMirror,
 } from './actions';
+import { Compare, CompareTab } from './Compare';
 import {
   CLIPS,
   type Clip,
@@ -532,12 +533,13 @@ export function App() {
           items={[
             { value: 'clips', label: '動作', content: <ClipsTab /> },
             { value: 'study', label: '做法與錯誤', content: <StudyTab /> },
+            { value: 'compare', label: '比較', content: <CompareTab /> },
             { value: 'look', label: '畫面', content: <LookTab /> },
             { value: 'output', label: '匯出', content: <ExportArea /> },
           ]}
         />
       }
-      preview={<Preview />}
+      preview={tab === 'compare' ? <Compare /> : <Preview />}
     />
   );
 }

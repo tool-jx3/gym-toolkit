@@ -1,0 +1,1 @@
+import{l as e}from"./index-8ZP97rgc.js";import{n}from"./model-BlJi9kHQ.js";var t=e(n,{tab:`plan`,view:`week`,heat:`plan`,target:60,bar:20,without:[],clip:``}),r=e=>t.getState().patch(e);export{r as patchView,t};

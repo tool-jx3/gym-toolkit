@@ -1,0 +1,184 @@
+/*
+ * 設計 token。所有元件只用這些變數，不寫死顏色。
+ *
+ * - 深色為預設；`<html data-theme="light">` 切成淺色。沒有存過偏好的第一次造訪照系統的深淺色（build/plugins.ts 的 THEME_INIT）。
+ * - 主色是藍，底是偏冷的灰（以前是紫色配米白）。
+ * - 文字與背景的對比都至少 4.5:1（tests/unit/tokens.test.ts 會檢查）。
+ * - Tailwind v4 的主題對應見 styles.css 的 @theme。
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* ---- 色彩：深色（預設） ---- */
+  --bg: #101318;
+  --surface: #191d23;
+  --surface-2: #22272f;
+  --surface-3: #2d343e;
+  /* 按鈕按下的底色：比 hover（surface-3）再一階 */
+  --surface-active: #38404c;
+  /* 輸入框、文字區、選單觸發鈕、數字欄的底色：深色＝surface-2（不變），淺色＝白 */
+  --input-bg: #22272f;
+  /*
+   * 浮起的選取底色（分段選擇、九宮格位置的選取中）：放在 surface-2 的軌道上，
+   * 要比軌道「浮起來」——深色往亮一階（surface 比軌道暗，放上去像凹下去），淺色是白（＝surface）
+   */
+  --surface-raised: #2d343e;
+  --border: #38404b;
+  --border-strong: #747e8c;
+  --text: #e9edf2;
+  --text-muted: #a3acb8;
+  --accent: #8cb8ea;
+  --accent-hover: #a9cbf2;
+  /* 主要按鈕按下：比 hover 再一階 */
+  --accent-active: #c5dcf7;
+  --accent-contrast: #0d1a29;
+  --accent-soft: rgb(140 184 234 / 0.16);
+  --danger: #f2877e;
+  /* 危險按鈕按下：和其他按鈕同方向再一階（深色往亮） */
+  --danger-active: #f7aaa3;
+  --danger-contrast: #2a0f0c;
+  --danger-soft: rgb(242 135 126 / 0.14);
+  --warning: #f0c36d;
+  --warning-contrast: #2b1f06;
+  --warning-soft: rgb(240 195 109 / 0.14);
+  --success: #7fcf9a;
+  --success-contrast: #0c2414;
+  --success-soft: rgb(127 207 154 / 0.14);
+  --focus: #b5d3f6;
+  /* 對話框遮罩：偏冷的暗色（寬畫面另外模糊，見 Dialog.tsx） */
+  --overlay: rgb(10 11 14 / 0.68);
+  --checker-a: #272c34;
+  --checker-b: #1d2127;
+  /*
+   * 工作台（Stage 的 surface="desk"、PanZoomViewport 的 surface="desk"）：
+   * --desk 比面板（surface）深一階；--desk-dot 很淡的點格（對桌面約 1.37:1，只是裝飾，看得到但不吵）；
+   * --sheet-shadow 放在桌上的作品的陰影：一圈貼近的＋一片大而柔的，都帶主色的色調（不用純黑）。
+   * 深色的大陰影在暗的桌面上幾乎看不出來（約 1.1:1），所以貼近的那一圈用比桌面亮的淡主色（約 1.37:1），作品的邊才看得出來
+   */
+  --desk: #12161b;
+  --desk-dot: #2b313a;
+  --sheet-shadow: 0 0 0 1px rgb(140 184 234 / 0.18), 0 14px 32px -8px rgb(3 4 6 / 0.75);
+  /* 預覽裡「來源範圍」的虛線（CssPreviewFrame） */
+  --source-outline: #ff6fb0;
+
+  /* ---- 字型 ---- */
+  --font-ui:
+    'Noto Sans TC', 'PingFang TC', 'Heiti TC', 'Microsoft JhengHei', '微軟正黑體',
+    'Noto Sans CJK TC', 'Source Han Sans TC', system-ui, sans-serif;
+  --font-mono:
+    ui-monospace, 'SFMono-Regular', 'Cascadia Mono', 'Noto Sans Mono', Consolas, 'Liberation Mono',
+    monospace;
+
+  /* ---- 字級（介面 12～20 px；2xl、3xl 只給首頁標題、倒數、機率這類一眼要看到的大字） ---- */
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+
+  /* ---- 間距（4 px 為單位） ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 1.75rem;
+  --space-8: 2rem;
+
+  /* ---- 圓角 ---- */
+  --radius-sm: 0.25rem;
+  --radius: 0.5rem;
+  --radius-lg: 0.75rem;
+
+  /* ---- 陰影 ---- */
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.35), 0 1px 1px rgb(0 0 0 / 0.2);
+  --shadow-2: 0 10px 30px rgb(0 0 0 / 0.45), 0 2px 8px rgb(0 0 0 / 0.3);
+  /* 可以點的卡片滑鼠移上去時（浮起 1 px） */
+  --shadow-lift: 0 4px 14px rgb(0 0 0 / 0.4), 0 1px 3px rgb(0 0 0 / 0.3);
+  /* 主要按鈕的主色陰影：只在淺色，深色是空的陰影 */
+  --shadow-accent: 0 0 #0000;
+
+  /* ---- 動態 ---- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 120ms;
+  --duration: 200ms;
+
+  /* ---- 版面：寬畫面的固定欄（styles.css 的 sticky-pane） ---- */
+  /* 固定欄的頂端：頁首（約 49 px）下方再留一點間距 */
+  --sticky-top: 4rem;
+  /* 固定欄下方要留的高度：頁尾（約 43 px）＋主體的下邊距（16 px）。捲到頁尾時固定欄才不會被往上推到頁首底下 */
+  --sticky-bottom: 4rem;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --surface-2: #ebeef2;
+  --surface-3: #dfe4ea;
+  --surface-active: #d2d9e1;
+  --input-bg: #ffffff;
+  --surface-raised: #ffffff;
+  --border: #d3dae2;
+  --border-strong: #7c8794;
+  --text: #171b20;
+  --text-muted: #525b66;
+  --accent: #1d5796;
+  --accent-hover: #17477c;
+  --accent-active: #113863;
+  --accent-contrast: #ffffff;
+  --accent-soft: rgb(29 87 150 / 0.1);
+  --danger: #b3261e;
+  --danger-active: #8c1c16;
+  --danger-contrast: #ffffff;
+  --danger-soft: rgb(179 38 30 / 0.08);
+  --warning: #8a5a12;
+  --warning-contrast: #ffffff;
+  --warning-soft: rgb(232 168 60 / 0.16);
+  --success: #1b6d3d;
+  --success-contrast: #ffffff;
+  --success-soft: rgb(29 115 64 / 0.1);
+  --focus: #1d5796;
+  --overlay: rgb(28 30 34 / 0.45);
+  --checker-a: #dfe4ea;
+  --checker-b: #f4f6f8;
+  /* 工作台：比白色的面板深一點的冷灰；陰影是深藍的兩層 */
+  --desk: #e6eaef;
+  --desk-dot: #c5cdd7;
+  --sheet-shadow: 0 1px 3px rgb(17 56 99 / 0.22), 0 12px 28px -8px rgb(17 56 99 / 0.28);
+  --source-outline: #e0337f;
+
+  --shadow-1: 0 1px 2px rgb(28 27 25 / 0.08), 0 1px 1px rgb(28 27 25 / 0.05);
+  --shadow-2: 0 10px 30px rgb(28 27 25 / 0.14), 0 2px 8px rgb(28 27 25 / 0.08);
+  --shadow-lift: 0 4px 14px rgb(17 56 99 / 0.12), 0 1px 3px rgb(17 56 99 / 0.1);
+  --shadow-accent: 0 1px 2px rgb(29 87 150 / 0.22), 0 3px 8px -2px rgb(29 87 150 / 0.32);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration: 0ms;
+  }
+}
+
+/*
+ * 系統要求更高的對比時：工作台不畫點格（裝飾，少一層紋路），
+ * 作品貼近的那一圈改成輸入框邊框的顏色（border-strong，對桌面 ≥ 3:1），作品的邊更清楚；大陰影照舊。
+ * 只動工作台與作品的邊，文字與控制項的顏色都不變。
+ */
+@media (prefers-contrast: more) {
+  :root {
+    --desk-dot: transparent;
+    --sheet-shadow: 0 0 0 1px var(--border-strong), 0 14px 32px -8px rgb(3 4 6 / 0.75);
+  }
+
+  :root[data-theme='light'] {
+    --desk-dot: transparent;
+    --sheet-shadow: 0 0 0 1px var(--border-strong), 0 12px 28px -8px rgb(17 56 99 / 0.28);
+  }
+}

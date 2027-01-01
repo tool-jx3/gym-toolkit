@@ -1,0 +1,320 @@
+/*
+ * 全站樣式入口：Tailwind v4＋設計 token＋基本樣式。
+ * 每個工具的 main.tsx 只要 `import '@/ui/styles.css'`。
+ */
+@import 'tailwindcss';
+@import './tokens.css';
+
+/* 只掃描 web/src 底下的原始碼產生 class */
+@source '../';
+
+/*
+ * Tailwind 主題對應到 token（inline：工具類直接寫成 var(--token)，深淺色切換不必重產 CSS）。
+ * 預設色票全部清掉，元件只能用下面這些顏色。
+ * 類別名稱：bg-bg、bg-surface、bg-surface-2、border-border、text-fg、text-muted、bg-accent、text-accent-contrast…
+ */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  /* 不跟著深淺色的黑白：照片、影片、紙張、玩家畫面上的字與底。介面本身照舊用下面的 token */
+  --color-white: #fff;
+  --color-black: #000;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-surface-active: var(--surface-active);
+  --color-surface-raised: var(--surface-raised);
+  --color-input: var(--input-bg);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--text);
+  --color-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-active: var(--accent-active);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-active: var(--danger-active);
+  --color-danger-contrast: var(--danger-contrast);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-contrast: var(--warning-contrast);
+  --color-warning-soft: var(--warning-soft);
+  --color-success: var(--success);
+  --color-success-contrast: var(--success-contrast);
+  --color-success-soft: var(--success-soft);
+  --color-focus: var(--focus);
+  --color-overlay: var(--overlay);
+
+  --font-*: initial;
+  --font-ui: var(--font-ui);
+  --font-mono: var(--font-mono);
+
+  --text-*: initial;
+  --text-xs: var(--text-xs);
+  --text-xs--line-height: 1.5;
+  --text-sm: var(--text-sm);
+  --text-sm--line-height: 1.55;
+  --text-base: var(--text-base);
+  --text-base--line-height: 1.6;
+  --text-lg: var(--text-lg);
+  --text-lg--line-height: 1.5;
+  --text-xl: var(--text-xl);
+  --text-xl--line-height: 1.4;
+  --text-2xl: var(--text-2xl);
+  --text-2xl--line-height: 1.3;
+  --text-3xl: var(--text-3xl);
+  --text-3xl--line-height: 1.25;
+
+  --radius-*: initial;
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius-lg);
+
+  --shadow-*: initial;
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
+  --shadow-lift: var(--shadow-lift);
+
+  --ease-*: initial;
+  --ease-out: var(--ease-out);
+
+  /*
+   * 進場動畫：時間都從 --duration 算（減少動態時是 0），元件用 motion-safe: 套上，
+   * 所以設定減少動態時根本沒有動畫。對話框約 160 ms（--duration 的 0.8 倍）、通知 200 ms。
+   */
+  --animate-dialog-in: tk-dialog-in calc(var(--duration) * 0.8) var(--ease-out);
+  --animate-overlay-in: tk-fade-in calc(var(--duration) * 0.8) var(--ease-out);
+  --animate-toast-in: tk-toast-in var(--duration) var(--ease-out);
+
+  --default-transition-duration: var(--duration);
+  --default-transition-timing-function: var(--ease-out);
+}
+
+/* 深色變體：預設就是深色，`data-theme="light"` 時不套用 */
+@custom-variant dark (&:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *));
+
+/* 按下（滑鼠按著、空白鍵按著）而且沒有停用時；Button 的「按下時底色深一階」用 */
+@custom-variant press (&:active:not(:disabled, [aria-disabled='true']));
+
+/*
+ * 寬畫面固定在畫面上的欄（ToolShell 的預覽欄、工具自己的輸出欄）：頂端在頁首下方（--sticky-top），
+ * 最高到「畫面高度 − 頁首 − 頁尾」（--sticky-bottom），內容太長時自己捲動。用 `lg:sticky-pane`。
+ * 原本的 top-16＋max-h-[calc(100dvh-5rem)] 比頁尾留給它的空間高，捲到頁尾時整欄被往上推到頁首底下、點不到
+ * 。欄的下面還有別的內容（例如免責聲明）時，在同一個元素加大 --sticky-bottom。
+ */
+@utility sticky-pane {
+  position: sticky;
+  top: var(--sticky-top);
+  max-height: calc(100dvh - var(--sticky-top) - var(--sticky-bottom));
+  overflow-y: auto;
+}
+
+/* 透明背景的棋盤格 */
+@utility checker {
+  background-color: var(--checker-b);
+  background-image: conic-gradient(
+    var(--checker-a) 25%,
+    transparent 0 50%,
+    var(--checker-a) 0 75%,
+    transparent 0
+  );
+  background-size: 16px 16px;
+}
+
+/*
+ * 工作台：比面板深一階的底（--desk）＋每 18 px 一顆很淡的點（--desk-dot）。
+ * 點只是裝飾：固定在這個元素上，作品平移、縮放時不跟著動（像在桌上移動紙；不會在縮放時滑動）。
+ * Stage、PanZoomViewport 的 surface="desk" 用；強制色彩模式（Windows 高對比）不畫點。
+ */
+@utility tk-desk {
+  background-color: var(--desk);
+  background-image: radial-gradient(circle, var(--desk-dot) 0 1px, transparent 1.6px);
+  background-size: 18px 18px;
+
+  @media (forced-colors: active) {
+    background-image: none;
+  }
+}
+
+/*
+ * 放在工作台上的作品：沒有外框線，只有 --sheet-shadow 的兩層陰影。
+ * 強制色彩模式會拿掉陰影，改畫 1 px 的系統文字色外框，作品的邊才看得到。
+ */
+@utility tk-sheet {
+  box-shadow: var(--sheet-shadow);
+
+  @media (forced-colors: active) {
+    outline: 1px solid CanvasText;
+  }
+}
+
+/* Dialog placement="right" 的側欄滑入 */
+@keyframes tk-sheet-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* 對話框進場：淡入＋往上 6 px。位置用 translate 屬性置中，這裡動的是 transform，兩者不互相蓋掉 */
+@keyframes tk-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 通知從右邊滑進來（通知區在右下角） */
+@keyframes tk-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(100% + var(--space-4)));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 淡入（Viewport3D 處理中遮罩的 busyDelay） */
+@keyframes tk-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/*
+ * 主要按鈕的主色陰影（Button variant="primary"）。--shadow-accent 只在淺色有值。
+ * 放在 components 層：工具自己給按鈕 shadow-*（例如 cutin 預覽上的播放鈕 shadow-2）時，utilities 層的那個優先，和改版前一樣。
+ */
+@layer components {
+  .tk-accent-shadow {
+    box-shadow: var(--shadow-accent);
+  }
+
+  /*
+   * 選取時字變粗也不改變寬度（Segmented 的選項）：外層是直排的 flex，
+   * ::after 用粗體排一次同樣的字（高 0、看不見），寬度取兩者較寬的，選取換來換去時選項最多移 0.3 px（次像素的取整）。
+   * 文字放在 data-tk-label（不用 data-label：scenario-editor 用 [data-label] 找段落的標籤）；`/ ''` 是給輔助技術的替代文字（空的），螢幕閱讀器不會念兩次。
+   */
+  .tk-bold-reserve {
+    display: inline-flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .tk-bold-reserve::after {
+    content: attr(data-tk-label) / '';
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+  }
+}
+
+/* Tooltip：Radix 外層的定位元素也不接收滑鼠事件，點擊穿過提示落到底下的按鈕 */
+[data-radix-popper-content-wrapper]:has(> [data-tk-tooltip]) {
+  pointer-events: none;
+}
+
+/* 統一的焦點框 */
+@utility focus-ring {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: var(--text-base);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+  }
+
+  /* Tailwind 預設是字色的一半（對比約 3.2:1），沒有另外寫 placeholder: 的唯讀輸出框會看不清楚 */
+  ::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+  }
+
+  a {
+    color: var(--accent);
+    text-underline-offset: 0.2em;
+  }
+
+  a:hover {
+    color: var(--accent-hover);
+  }
+
+  kbd {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  * {
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  /*
+   * 動畫留 0.01ms（Radix 等元件要等 animationend 才卸載）；轉場直接關掉：transition-property 的預設值是 all，
+   * 給每個元素一段 0.01ms 會讓「所有」樣式變更都變成要等下一格才完成的轉場，
+   * 這段期間版面還停在舊值（例如貼紙的點選區還在拖曳前的位置，點下去會點到底下的元素）。
+   */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0s !important;
+      transition-delay: 0s !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

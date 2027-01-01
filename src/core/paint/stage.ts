@@ -1,0 +1,581 @@
+/**
+ * 3D 畫面與輸出：同一個 WebGL 畫布畫預覽、縮圖與匯出的圖。React 只呼叫這裡的方法。
+ */
+import {
+  AmbientLight,
+  BufferAttribute,
+  BufferGeometry,
+  DepthTexture,
+  DirectionalLight,
+  DoubleSide,
+  Float32BufferAttribute,
+  FrontSide,
+  HalfFloatType,
+  HemisphereLight,
+  LinearFilter,
+  MathUtils,
+  Mesh,
+  MeshStandardMaterial,
+  NearestFilter,
+  NoBlending,
+  type Object3D,
+  OrthographicCamera,
+  PCFShadowMap,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Raycaster,
+  Scene,
+  ShaderMaterial,
+  ShadowMaterial,
+  UnsignedByteType,
+  UnsignedIntType,
+  Vector2,
+  Vector3,
+  Vector4,
+  WebGLRenderTarget,
+} from 'three';
+import { createOrbitView, type OrbitView } from '@/core/three';
+import { COMPOSE_FRAGMENT, SCREEN_VERTEX, TAG_FRAGMENT, TAG_VERTEX } from './shaders';
+
+export const KINDS = ['doll', 'depth', 'bones', 'line'] as const;
+export type MapKind = (typeof KINDS)[number];
+/** 鏡頭：左右、上下的角度，視角（小＝平、大＝誇張），離目標多遠、看哪裡 */
+export interface Look {
+  yaw: number;
+  pitch: number;
+  fov: number;
+  far: number;
+  at: [number, number, number];
+}
+export const FOV = 28;
+
+const RAD = Math.PI / 180;
+
+/** 鏡頭放在哪裡 */
+export function eyeOf(l: Look): Vector3 {
+  const a = l.yaw * RAD;
+  const b = MathUtils.clamp(l.pitch, -89.5, 89.5) * RAD;
+  return new Vector3(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b))
+    .multiplyScalar(l.far)
+    .add(new Vector3(...l.at));
+}
+export interface Dot {
+  p: Vector3;
+  r: number;
+}
+/** 從這個角度，剛好把這些球裝進畫面 */
+export function fitLook(
+  dots: readonly Dot[],
+  angle: Pick<Look, 'yaw' | 'pitch' | 'fov'>,
+  aspect: number,
+  margin = 0.07,
+): Look {
+  const far0 = eyeOf({ ...angle, far: 1, at: [0, 0, 0] });
+  const back = far0.normalize();
+  const right = new Vector3(0, 1, 0).cross(back).normalize();
+  const up = back.clone().cross(right);
+  const tanY = Math.tan((angle.fov * RAD) / 2) * (1 - margin * 2);
+  const tanX = tanY * aspect;
+  const list = dots.map(({ p, r }) => ({ x: p.dot(right), y: p.dot(up), z: p.dot(back), r }));
+  let cx = 0;
+  let cy = 0;
+  let d = 100;
+  /* 每次重新找左右、上下剛好碰到邊的距離與中心 */
+  const solve = (key: 'x' | 'y', tan: number): [number, number] => {
+    const hi = Math.max(...list.map((v) => v[key] + v.r * 1.04 + v.z * tan));
+    const lo = Math.min(...list.map((v) => v[key] - v.r * 1.04 - v.z * tan));
+    return [(hi - lo) / 2 / tan, (hi + lo) / 2];
+  };
+  if (list.length) {
+    const [dx, x] = solve('x', tanX);
+    const [dy, y] = solve('y', tanY);
+    cx = x;
+    cy = y;
+    d = Math.max(dx, dy, Math.max(...list.map((v) => v.z + v.r)) + 12);
+  }
+  /* 目標放在人的深度，轉動時才會繞著人轉 */
+  const zs = list.map((v) => v.z);
+  const cz = zs.length ? (Math.max(...zs) + Math.min(...zs)) / 2 : 0;
+  const at = right.clone().multiplyScalar(cx).addScaledVector(up, cy).addScaledVector(back, cz);
+  return { ...angle, far: Math.max(15, d - cz), at: [at.x, at.y, at.z] };
+}
+export interface Tagged extends Mesh<BufferGeometry, MeshStandardMaterial | ShaderMaterial> {
+  look: MeshStandardMaterial;
+  tag: ShaderMaterial;
+  role: 'body' | 'prop' | 'thing' | 'cloth';
+}
+/** 畫法的設定 */
+export interface PaintDoc {
+  /** 明暗：柔和、亮暗兩塊、只有線 */
+  shade: 'clay' | 'flat' | 'paper';
+  /** 立體的圖也畫線 */
+  lines: boolean;
+  lineWidth: number;
+  ink: string;
+  /** 光的方向、高度（度）與強弱（百分比） */
+  sun: number;
+  sunHeight: number;
+  sunPower: number;
+  shadow: boolean;
+  backdrop: boolean;
+  background: string;
+  /** 深度圖最遠的地方多亮（百分比） */
+  depthFar: number;
+  boneWidth: number;
+  lineart: 'white' | 'black';
+}
+export interface PaintOptions {
+  kind: MapKind;
+  doc: PaintDoc;
+  look: Look;
+  width: number;
+  height: number;
+  /** null＝畫到畫布上 */
+  target: WebGLRenderTarget | null;
+}
+
+export abstract class PaintStage {
+  readonly view: OrbitView;
+  protected readonly ground: Mesh<PlaneGeometry, ShadowMaterial>;
+  private readonly sun = new DirectionalLight(0xffffff, 2.4);
+  private readonly fill = new HemisphereLight(0xffffff, 0xb9aea4, 1.5);
+  private readonly ambient = new AmbientLight(0xffffff, 0.25);
+  protected readonly screen: Mesh<PlaneGeometry, ShaderMaterial>;
+  private readonly screenScene = new Scene();
+  private readonly flat = new Scene();
+  private readonly flatCamera = new OrthographicCamera(0, 1, 1, 0, -1, 1);
+  private readonly shapes: Mesh<BufferGeometry, ShaderMaterial>;
+  protected readonly tagTarget: WebGLRenderTarget;
+  protected readonly colorTarget: WebGLRenderTarget;
+  protected readonly camera = new PerspectiveCamera(FOV, 1, 1, 2000);
+  protected doc: PaintDoc | null = null;
+  protected kind: MapKind = 'doll';
+  private quiet = false;
+  onLook: ((l: Look) => void) | null = null;
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.view = createOrbitView(canvas, {
+      width: 64,
+      height: 64,
+      fov: FOV,
+      near: 5,
+      far: 4000,
+      logarithmicDepth: false,
+      antialias: true,
+      draw: () => this.draw(),
+    });
+    const { scene, renderer, controls } = this.view;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = PCFShadowMap;
+    renderer.autoClear = false;
+    const half =
+      renderer.extensions.has('EXT_color_buffer_float') ||
+      renderer.extensions.has('EXT_color_buffer_half_float');
+    this.tagTarget = new WebGLRenderTarget(4, 4, {
+      minFilter: NearestFilter,
+      magFilter: NearestFilter,
+      depthTexture: new DepthTexture(4, 4, UnsignedIntType),
+    });
+    this.colorTarget = new WebGLRenderTarget(4, 4, {
+      minFilter: LinearFilter,
+      magFilter: LinearFilter,
+      type: half ? HalfFloatType : UnsignedByteType,
+      samples: 4,
+    });
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.bias = -0.0006;
+    this.sun.shadow.normalBias = 0.6;
+    scene.add(this.sun, this.sun.target, this.fill, this.ambient);
+    this.ground = new Mesh(
+      new PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2),
+      new ShadowMaterial({ opacity: 0.2 }),
+    );
+    this.ground.receiveShadow = true;
+    this.ground.position.y = -0.15;
+    scene.add(this.ground);
+    this.screen = new Mesh(
+      new PlaneGeometry(2, 2),
+      new ShaderMaterial({
+        vertexShader: SCREEN_VERTEX,
+        fragmentShader: COMPOSE_FRAGMENT,
+        depthTest: false,
+        depthWrite: false,
+        blending: NoBlending,
+        uniforms: {
+          tTag: { value: this.tagTarget.texture },
+          tDepth: { value: this.tagTarget.depthTexture },
+          tColor: { value: this.colorTarget.texture },
+          uKind: { value: 0 },
+          uDetail: { value: 0 },
+          uTexel: { value: new Vector2() },
+          uWide: { value: 2 },
+          uSeam: { value: 1.2 },
+          uLine: { value: 1 },
+          uInk: { value: new Vector3() },
+          uBack: { value: new Vector4() },
+          uClip: { value: new Vector2() },
+          uRange: { value: new Vector2() },
+          uFar: { value: 0.25 },
+          uFloor: { value: 0.6 },
+          uFold: { value: 0 },
+          uFocal: { value: 1 },
+          uDeep: { value: 0 },
+          uSteps: { value: 0 },
+        },
+      }),
+    );
+    this.screen.frustumCulled = false;
+    this.screenScene.add(this.screen);
+    this.shapes = new Mesh(
+      new BufferGeometry(),
+      new ShaderMaterial({
+        vertexShader: `attribute vec4 tint; varying vec4 vT; void main() { vT = tint; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `varying vec4 vT; void main() { gl_FragColor = vT; }`,
+        depthTest: false,
+        depthWrite: false,
+        transparent: true,
+        side: DoubleSide,
+      }),
+    );
+    this.shapes.frustumCulled = false;
+    this.flat.add(this.shapes);
+    controls.enableDamping = false;
+    controls.minDistance = 15;
+    controls.maxDistance = 1800;
+    controls.addEventListener('change', () => {
+      if (!this.quiet) this.onLook?.(this.getLook());
+    });
+  }
+
+  private tagMaterial(id: number, group: number): ShaderMaterial {
+    return new ShaderMaterial({
+      vertexShader: TAG_VERTEX,
+      fragmentShader: TAG_FRAGMENT,
+      side: DoubleSide,
+      blending: NoBlending,
+      uniforms: { uId: { value: id }, uGroup: { value: group }, uFace: { value: 0 } },
+    });
+  }
+  protected tagged(
+    geometry: BufferGeometry,
+    id: number,
+    group: number,
+    role: Tagged['role'],
+  ): Tagged {
+    const look = new MeshStandardMaterial({
+      roughness: 0.82,
+      metalness: 0,
+      side: role === 'body' ? FrontSide : DoubleSide,
+    });
+    const mesh = new Mesh(geometry, look) as unknown as Tagged;
+    mesh.look = look;
+    mesh.tag = this.tagMaterial(id, group);
+    mesh.role = role;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    return mesh;
+  }
+  protected drop(meshes: Tagged[], under: Object3D): Tagged[] {
+    const keep: Tagged[] = [];
+    for (const v of meshes) {
+      let p: Object3D | null = v;
+      while (p && p !== under) p = p.parent;
+      if (!p) {
+        keep.push(v);
+        continue;
+      }
+      v.geometry.dispose();
+      v.look.dispose();
+      v.tag.dispose();
+      v.removeFromParent();
+    }
+    return keep;
+  }
+
+  /* ---------- 要畫的東西（由接上去的畫面決定） ---------- */
+
+  /** 全部的模型 */
+  protected abstract extras(): readonly Tagged[];
+  /** 畫面裡的東西在哪裡：遠近與光照的範圍 */
+  protected abstract spots(): Dot[];
+  protected shows(_v: Tagged): boolean {
+    return true;
+  }
+  /** 上色之後、畫之前 */
+  protected recolor(_o: PaintOptions): void {}
+  protected compose(_u: Record<string, { value: unknown }>, _o: PaintOptions): void {}
+
+  /* ---------- 畫 ---------- */
+
+  setScene(doc: PaintDoc, kind: MapKind): void {
+    this.doc = doc;
+    this.kind = kind;
+    this.view.invalidate();
+  }
+  protected draw(): void {
+    if (!this.doc) return;
+    const { width, height } = this.view.size;
+    this.paint({
+      kind: this.kind,
+      doc: this.doc,
+      look: this.getLook(),
+      width,
+      height,
+      target: null,
+    });
+  }
+  protected aim(look: Look, aspect: number): void {
+    const c = this.camera;
+    c.fov = look.fov;
+    c.aspect = aspect;
+    c.position.copy(eyeOf(look));
+    c.up.set(0, 1, 0);
+    c.lookAt(new Vector3(...look.at));
+    c.updateMatrixWorld(true);
+    c.updateProjectionMatrix();
+  }
+
+  paint(o: PaintOptions): void {
+    const { doc, kind, width, height, target } = o;
+    const { renderer, scene } = this.view;
+    this.aim(o.look, width / height);
+    const c = this.camera;
+    const dots = this.spots();
+    const depths = dots.map((s) => ({
+      d: -s.p.clone().applyMatrix4(c.matrixWorldInverse).z,
+      r: s.r,
+    }));
+    const near = Math.min(...depths.map((v) => v.d - v.r));
+    const farthest = Math.max(...depths.map((v) => v.d + v.r));
+    c.near = Math.max(2, near - 160);
+    c.far = farthest + 260;
+    c.updateProjectionMatrix();
+
+    const all = this.extras();
+    const shaded = kind === 'doll';
+    for (const v of all) v.visible = this.shows(v);
+
+    /* 1. 每一塊的編號 */
+    const max = renderer.capabilities.maxTextureSize;
+    const twice = Math.max(width, height) * 2 <= Math.min(max, 8192) ? 2 : 1;
+    this.tagTarget.setSize(width * twice, height * twice);
+    this.ground.visible = false;
+    for (const v of all) v.material = v.tag;
+    renderer.setRenderTarget(this.tagTarget);
+    renderer.setClearColor(0x000000, 0);
+    renderer.clear();
+    const shadows = renderer.shadowMap.autoUpdate;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.render(scene, c);
+    renderer.shadowMap.autoUpdate = shadows;
+    for (const v of all) v.material = v.look;
+
+    /* 2. 有光影的圖 */
+    if (shaded) {
+      this.light(doc, dots);
+      this.recolor(o);
+      this.ground.visible = doc.shadow && doc.shade !== 'paper';
+      this.colorTarget.setSize(width, height);
+      renderer.setRenderTarget(this.colorTarget);
+      renderer.clear();
+      renderer.render(scene, c);
+      this.ground.visible = false;
+    }
+
+    /* 3. 合成 */
+    const u = this.screen.material.uniforms;
+    const unit = Math.min(width, height) / 1000;
+    u.uKind!.value = shaded ? 0 : kind === 'depth' ? 1 : 2;
+    u.uDetail!.value = 0;
+    u.uTexel!.value.set(1 / (width * twice), 1 / (height * twice));
+    const wide = Math.max(0.75, unit * 1.35 * (doc.lineWidth / 100)) * twice;
+    u.uWide!.value = wide;
+    u.uSeam!.value = Math.max(0.6 * twice, wide * 0.62);
+    u.uLine!.value = kind === 'line' || doc.lines ? 1 : 0;
+    u.uClip!.value.set(c.near, c.far);
+    u.uRange!.value.set(near + 1, farthest - 1);
+    u.uFar!.value = doc.depthFar / 100;
+    const ink = kind === 'line' ? (doc.lineart === 'white' ? '#ffffff' : '#000000') : doc.ink;
+    const back =
+      kind === 'line' ? (doc.lineart === 'white' ? '#000000' : '#ffffff') : doc.background;
+    const clear = shaded && !doc.backdrop;
+    u.uInk!.value.set(...rgb(ink));
+    u.uBack!.value.set(...(clear ? ([0, 0, 0] as const) : rgb(back)), clear ? 0 : 1);
+    this.compose(u, o);
+    renderer.setRenderTarget(target);
+    renderer.clear();
+    renderer.render(this.screenScene, this.flatCamera);
+    renderer.setRenderTarget(null);
+  }
+
+  private light(doc: PaintDoc, dots: readonly Dot[]): void {
+    const a = doc.sun * RAD;
+    const b = doc.sunHeight * RAD;
+    const dir = new Vector3(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b));
+    const min = new Vector3(Infinity, Infinity, Infinity);
+    const max = min.clone().negate();
+    for (const { p, r } of dots) {
+      min.min(p.clone().subScalar(r));
+      max.max(p.clone().addScalar(r));
+    }
+    const mid = min.clone().add(max).multiplyScalar(0.5);
+    const size = Math.min(700, min.distanceTo(max) / 2 + 40);
+    this.sun.position.copy(mid).addScaledVector(dir, 900);
+    this.sun.target.position.copy(mid);
+    const s = this.sun.shadow.camera;
+    s.left = s.bottom = -size;
+    s.right = s.top = size;
+    s.near = 100;
+    s.far = 2200;
+    s.updateProjectionMatrix();
+    const k = doc.sunPower / 100;
+    this.sun.castShadow = doc.shadow && doc.shade !== 'paper';
+    this.sun.intensity = doc.shade === 'clay' ? 2.35 * k : 0;
+    this.fill.intensity = doc.shade === 'clay' ? 1.35 : 0;
+    this.ambient.intensity = doc.shade === 'clay' ? 0.35 : Math.PI;
+    if (doc.shade === 'flat' && doc.shadow) {
+      this.sun.intensity = 0.9 * k;
+      this.ambient.intensity = Math.PI * 0.76;
+    }
+  }
+
+  /* ---------- 骨架：直接畫在畫面上（px） ---------- */
+
+  protected flatten(width: number, height: number, list: Shape[]): void {
+    const pos: number[] = [];
+    const tint: number[] = [];
+    for (const s of list) {
+      const n = 26;
+      const [r, g, b] = s.color;
+      const cos = Math.cos(s.angle ?? 0);
+      const sin = Math.sin(s.angle ?? 0);
+      const at = (i: number): [number, number] => {
+        const a = (i / n) * Math.PI * 2;
+        const x = Math.cos(a) * s.rx;
+        const y = Math.sin(a) * s.ry;
+        return [s.x + x * cos - y * sin, height - (s.y + x * sin + y * cos)];
+      };
+      for (let i = 0; i < n; i++) {
+        pos.push(s.x, height - s.y, 0, ...at(i), 0, ...at(i + 1), 0);
+        for (let k = 0; k < 3; k++) tint.push(r / 255, g / 255, b / 255, s.alpha ?? 1);
+      }
+    }
+    const geo = this.shapes.geometry;
+    geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
+    geo.setAttribute('tint', new BufferAttribute(new Float32Array(tint), 4));
+    this.flatCamera.right = width;
+    this.flatCamera.top = height;
+    this.flatCamera.updateProjectionMatrix();
+    if (pos.length) this.view.renderer.render(this.flat, this.flatCamera);
+    /* 每次換一份新的，舊的要丟掉 */
+    geo.dispose();
+  }
+  /** 舞台的點 → 畫面（px）；在鏡頭後面是 null */
+  protected toScreen(p: Vector3, width: number, height: number): [number, number] | null {
+    const v = p.clone().project(this.camera);
+    if (v.z > 1 || v.z < -1.5) return null;
+    return [((v.x + 1) / 2) * width, ((1 - v.y) / 2) * height];
+  }
+  /* ---------- 鏡頭 ---------- */
+
+  getLook(): Look {
+    const { camera, controls } = this.view;
+    const d = camera.position.clone().sub(controls.target);
+    const far = d.length() || 1;
+    return {
+      yaw: Math.atan2(d.x, d.z) / RAD,
+      pitch: Math.asin(MathUtils.clamp(d.y / far, -1, 1)) / RAD,
+      fov: camera.fov,
+      far,
+      at: [controls.target.x, controls.target.y, controls.target.z],
+    };
+  }
+  setLook(l: Look): void {
+    const { camera, controls } = this.view;
+    this.quiet = true;
+    camera.fov = l.fov;
+    camera.position.copy(eyeOf(l));
+    controls.target.set(...l.at);
+    camera.updateProjectionMatrix();
+    controls.update();
+    this.quiet = false;
+    this.view.invalidate();
+  }
+  /* ---------- 滑鼠 ---------- */
+
+  private local(clientX: number, clientY: number): [number, number] {
+    const r = this.view.canvas.getBoundingClientRect();
+    return [
+      ((clientX - r.left) / r.width) * this.view.size.width,
+      ((clientY - r.top) / r.height) * this.view.size.height,
+    ];
+  }
+  protected rayAt(clientX: number, clientY: number): Raycaster {
+    const { width, height } = this.view.size;
+    this.aim(this.getLook(), width / height);
+    const [x, y] = this.local(clientX, clientY);
+    const ray = new Raycaster();
+    ray.setFromCamera(new Vector2((x / width) * 2 - 1, 1 - (y / height) * 2), this.camera);
+    return ray;
+  }
+  /* ---------- 存成圖 ---------- */
+
+  /** 畫一張（不影響預覽），回傳畫布 */
+  shoot(o: Omit<PaintOptions, 'target'>): HTMLCanvasElement {
+    const { renderer } = this.view;
+    const { width, height } = o;
+    const target = new WebGLRenderTarget(width, height, { samples: o.kind === 'bones' ? 4 : 0 });
+    const data = new Uint8Array(width * height * 4);
+    try {
+      this.paint({ ...o, target });
+      renderer.readRenderTargetPixels(target, 0, 0, width, height, data);
+    } finally {
+      target.dispose();
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('這個瀏覽器沒辦法建立畫布。');
+    const image = ctx.createImageData(width, height);
+    /* WebGL 由下往上，而且顏色先乘過透明度 */
+    for (let y = 0; y < height; y++) {
+      const from = (height - 1 - y) * width * 4;
+      const to = y * width * 4;
+      for (let i = 0; i < width * 4; i += 4) {
+        const a = data[from + i + 3]!;
+        const k = a > 0 && a < 255 ? 255 / a : 1;
+        image.data[to + i] = data[from + i]! * k;
+        image.data[to + i + 1] = data[from + i + 1]! * k;
+        image.data[to + i + 2] = data[from + i + 2]! * k;
+        image.data[to + i + 3] = a;
+      }
+    }
+    ctx.putImageData(image, 0, 0);
+    return canvas;
+  }
+  resize(width: number, height: number): void {
+    this.view.setSize(width, height);
+  }
+  dispose(): void {
+    this.tagTarget.dispose();
+    this.colorTarget.dispose();
+    this.view.dispose();
+  }
+}
+
+export interface Shape {
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+  angle?: number;
+  color: readonly [number, number, number];
+  alpha?: number;
+}
+const rgb = (hex: string): [number, number, number] => {
+  const n = Number.parseInt(hex.slice(1, 7), 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+};

@@ -23,7 +23,7 @@ npm run build      # 建置到 dist/
 npm run preview    # 看建置好的網站，http://localhost:8123
 ```
 
-`dist/` 是純靜態網站，放在網域根目錄或子路徑都可以跑。`main` 有新內容、檢查通過後，會自動推到 `gh-pages` 分支發布。
+`dist/` 是純靜態網站，放在網域根目錄或子路徑都可以跑。`main` 有新內容、檢查通過後，GitHub Actions 會自動發布到 GitHub Pages（Settings > Pages 的 Source 選「GitHub Actions」）。
 
 ## 檢查
 

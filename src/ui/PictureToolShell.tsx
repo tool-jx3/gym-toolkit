@@ -22,6 +22,7 @@ export function PictureToolShell<D extends object>({
   usage,
   tabs,
   views,
+  above,
   below,
   output,
   view: shown,
@@ -39,6 +40,8 @@ export function PictureToolShell<D extends object>({
   tabs: readonly { value: string; label: string; content: ReactNode }[];
   /** 至少一張；用 useMemo 記住 */
   views: readonly PictureView[];
+  /** 預覽上面的東西（主要的按鈕） */
+  above?: ReactNode;
   /** 預覽下面的一行 */
   below?: ReactNode;
   /** 匯出分頁最下面再多的東西 */
@@ -84,6 +87,7 @@ export function PictureToolShell<D extends object>({
       }
       preview={
         <div className="flex min-w-0 flex-col gap-3">
+          {above}
           {views.length > 1 && (
             <Segmented
               aria-label="預覽"

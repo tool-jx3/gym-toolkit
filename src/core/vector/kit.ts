@@ -43,3 +43,32 @@ export interface Bitmap {
   width: number;
   height: number;
 }
+/** 圖放進格子裡，不裁切 */
+export function contain(img: Bitmap, x: number, y: number, w: number, h: number): Shape {
+  const k = Math.min(w / img.width, h / img.height);
+  const [iw, ih] = [img.width * k, img.height * k];
+  return {
+    type: 'image',
+    source: img.source,
+    x: x + (w - iw) / 2,
+    y: y + (h - ih) / 2,
+    w: iw,
+    h: ih,
+  };
+}
+/** 不可以放在一行開頭的標點 */
+const TAIL = /^[，。、；：！？）」』…～]/;
+/** 照寬度換行，最多幾行；放不下的結尾是「…」 */
+export function wrapText(t: string, size: number, width: number, max: number): string[] {
+  const lines: string[] = [];
+  let rest = t;
+  while (rest && lines.length < max) {
+    let n = rest.length;
+    while (n > 1 && estimateTextWidth(rest.slice(0, n), size) > width) n--;
+    while (n > 1 && n < rest.length && TAIL.test(rest.slice(n))) n--;
+    lines.push(rest.slice(0, n));
+    rest = rest.slice(n);
+  }
+  if (rest && lines.length) lines.push(`${lines.pop()!.slice(0, -1)}…`);
+  return lines;
+}

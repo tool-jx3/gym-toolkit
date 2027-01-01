@@ -25,7 +25,7 @@ import {
   slotOf,
   swapFor,
 } from './program';
-import { LEVELS, type Me, oneRep, UNITS, type Unit } from './weights';
+import { LEVELS, type Me, oneRep, startFor, toKg, UNITS, type Unit } from './weights';
 
 export const TOOL_ID = 'gym-plan';
 export const MAX_LOG = 3000;
@@ -240,4 +240,11 @@ export const lastOf = (log: readonly Entry[], clip: string): Entry | null =>
 export function today(now = new Date()): string {
   const two = (n: number) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+/** 沒記過的動作先填一個起點：啞鈴照體重估，槓鈴是空槓 */
+export function firstWeight(c: Clip, { me, unit }: PlanDoc): number {
+  if (bySeconds(c)) return 0;
+  const start = startFor(c, me, unit);
+  if (start) return toKg(start, unit);
+  return /^(ez-)?bar|barbell/.test(c.id) ? 20 : 0;
 }

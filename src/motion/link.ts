@@ -1,4 +1,4 @@
-/** 「動作」與「訓練表與紀錄」之間：帶著一個動作切過去。用到才載入另一邊。 */
+/** 「動作」「菜單」「訓練表與紀錄」之間：帶著一個動作切過去。用到才載入另一邊。 */
 import { openPart } from '@/core/parts';
 
 /** 加到一週的訓練表，傳回排在哪一天；那一天滿了是 null */
@@ -9,6 +9,18 @@ export async function addToPlan(clip: string): Promise<string | null> {
     day = addClip(d, clip);
   });
   return day;
+}
+/** 加到現在的菜單，傳回放在哪一段；滿了是 null */
+export async function addToMenu(clip: string): Promise<string | null> {
+  const [{ addStep, tool }, { PART_LABEL }] = await Promise.all([
+    import('@/menu/model'),
+    import('@/menu/strings'),
+  ]);
+  let part: keyof typeof PART_LABEL | null = null;
+  tool.edit((d) => {
+    part = addStep(d, clip);
+  });
+  return part && PART_LABEL[part];
 }
 /** 打開「紀錄」，選好這個動作 */
 export async function logSet(clip: string): Promise<void> {

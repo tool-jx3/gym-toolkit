@@ -1,5 +1,5 @@
-/** 健身與運動動作：680 個會動的立體動作，看用到哪些肌肉、哪裡容易做錯，存成畫圖的參考。規格：docs/motion.md */
-import { CalendarPlus, Dices, NotebookPen } from 'lucide-react';
+/** 健身與運動動作：761 個會動的立體動作，看用到哪些肌肉、哪裡容易做錯，存成畫圖的參考。規格：docs/motion.md */
+import { CalendarPlus, Dices, ListPlus, NotebookPen } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { FOV } from '@/core/paint/stage';
 import {
@@ -46,7 +46,7 @@ import { exportModel } from './exporting';
 import { GUIDE_CREDIT, hasGuide, useGuide } from './guide';
 import { needsOf, stepsOf } from './howto';
 import { SEXES } from './library';
-import { addToPlan, logSet } from './link';
+import { addToMenu, addToPlan, logSet } from './link';
 import { clipNow, type GymDoc, LEGS, mistakeNow, SHADES, shotAt, tool } from './model';
 import { Preview } from './Preview';
 import { amountOf, PHASE_LABEL, PHASES, type Phase, picksFor, suits } from './routine';
@@ -73,11 +73,24 @@ const anyOf = (label: string, list: readonly string[]) => [
   { value: '-1', label },
   ...list.map((name, i) => ({ value: String(i), label: name })),
 ];
-/** 把現在的動作送到「訓練表與紀錄」 */
+/** 把現在的動作送到「菜單」「訓練表與紀錄」 */
 function PlanButtons({ id, name }: { id: string; name: string }) {
   const toast = useToast();
   return (
     <div className="flex flex-wrap gap-2">
+      <Button
+        icon={<ListPlus />}
+        onClick={async () => {
+          const part = await addToMenu(id);
+          toast(
+            part
+              ? { title: `${name}加到菜單的「${part}」了`, tone: 'success' }
+              : { title: '菜單已經排滿了，先到「菜單」拿掉一個。', tone: 'warning' },
+          );
+        }}
+      >
+        加到菜單
+      </Button>
       <Button
         icon={<CalendarPlus />}
         onClick={async () => {

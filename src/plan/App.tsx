@@ -1,14 +1,13 @@
 /** 訓練表與紀錄：排一週的訓練、該拿多重的啞鈴、記下每一組與進步的圖。規格：docs/plan.md */
 import { ClipboardCopy, Dices, NotebookPen, Plus, RefreshCw, Trash2, X } from 'lucide-react';
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { copyText } from '@/core/files';
-import { loadImage } from '@/core/image';
 import { openPart } from '@/core/parts';
-import type { Bitmap } from '@/core/vector/kit';
 import { type Clip, clipOf } from '@/motion/catalog';
 import { needsOf } from '@/motion/howto';
 import { showClip } from '@/motion/link';
 import { thumbUrl } from '@/motion/thumbs';
+import { type Thumbs, useThumbs } from '@/motion/useThumbs';
 import {
   Button,
   Field,
@@ -25,13 +24,14 @@ import {
 import { createDocFields } from '@/ui/docFields';
 import { PicturePdfButton } from '@/ui/PicturePdf';
 import { PictureToolShell } from '@/ui/PictureToolShell';
-import { A4, entryText, noteOf, planText, progressPicture, type Thumbs, weekPicture } from './art';
+import { A4, entryText, noteOf, planText, progressPicture, weekPicture } from './art';
 import {
   addEntry,
   bestByDay,
   bySeconds,
   dayName,
   type Entry,
+  firstWeight,
   isDate,
   lastOf,
   type PlanDoc,
@@ -63,7 +63,6 @@ import {
   LIFTS,
   oneRep,
   pairsFor,
-  startFor,
   startWith,
   toKg,
   toUnit,
@@ -73,44 +72,6 @@ import {
 } from './weights';
 
 const F = createDocFields(tool);
-
-/* ---------- 動作的圖 ---------- */
-
-const bitmaps = new Map<string, Bitmap>();
-const asked = new Map<string, Promise<void>>();
-function load(id: string): Promise<void> {
-  let p = asked.get(id);
-  if (!p) {
-    const url = thumbUrl(id);
-    p = url
-      ? loadImage(url).then(
-          (b) => {
-            bitmaps.set(id, { source: b, width: b.width, height: b.height });
-          },
-          () => {
-            asked.delete(id);
-          },
-        )
-      : Promise.resolve();
-    asked.set(id, p);
-  }
-  return p;
-}
-/** 表上要用的圖；載好了才換成新的一份，畫面跟著重畫 */
-function useThumbs(ids: readonly string[]): { thumbs: Thumbs; waiting: boolean } {
-  const key = ids.join('|');
-  const [thumbs, setThumbs] = useState<Thumbs>(() => new Map(bitmaps));
-  useEffect(() => {
-    let on = true;
-    void Promise.all(key.split('|').filter(Boolean).map(load)).then(() => {
-      if (on) setThumbs(new Map(bitmaps));
-    });
-    return () => {
-      on = false;
-    };
-  }, [key]);
-  return { thumbs, waiting: ids.some((id) => !thumbs.has(id) && !!thumbUrl(id)) };
-}
 
 /* ---------- 訓練表 ---------- */
 
@@ -430,13 +391,6 @@ function LogTab() {
       <History clip={clip} d={d} />
     </div>
   );
-}
-/** 沒記過的動作先填一個起點：啞鈴照體重估，槓鈴是空槓 */
-function firstWeight(c: Clip, { me, unit }: PlanDoc): number {
-  if (bySeconds(c)) return 0;
-  const start = startFor(c, me, unit);
-  if (start) return toKg(start, unit);
-  return /^(ez-)?bar|barbell/.test(c.id) ? 20 : 0;
 }
 const option = (id: string) => ({ value: id, label: clipOf(id)!.name });
 function SetForm({ clip, d }: { clip: Clip; d: PlanDoc }) {

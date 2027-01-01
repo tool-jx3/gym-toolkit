@@ -1,7 +1,8 @@
 /** 兩張圖：一週的訓練表（A4 直的，可以印）、一個動作的進步圖。純資料，Node 也能用。 */
 import { estimateTextWidth, type Picture, type Shape } from '@/core/vector';
-import { type Bitmap, circle, fitSize, line, path, rect, text } from '@/core/vector/kit';
+import { circle, contain, fitSize, line, path, rect, text } from '@/core/vector/kit';
 import { type Clip, clipOf } from '@/motion/catalog';
+import type { Thumbs } from '@/motion/useThumbs';
 import { bySeconds, dayName, type Entry, lastOf, type PlanDoc, type Point } from './model';
 import { doseOf, doseText, type Item, REST } from './program';
 import { GOAL_LABEL, KIT_LABEL, S } from './strings';
@@ -15,8 +16,6 @@ const SOFT = '#5c6475';
 const RULE = '#d5d9e2';
 const TILE = '#eef1f6';
 const BLUE = '#2a78d6';
-
-export type Thumbs = ReadonlyMap<string, Bitmap>;
 
 /** 份量：自己改過的優先 */
 export const itemDose = (x: Item, c: Clip, d: Pick<PlanDoc, 'goal'>): string =>
@@ -36,19 +35,6 @@ export function noteOf(x: Item, c: Clip, d: PlanDoc): string {
 
 /* ---------- 一週的表 ---------- */
 
-/** 圖放進格子裡，不裁切 */
-function contain(img: Bitmap, x: number, y: number, w: number, h: number): Shape {
-  const k = Math.min(w / img.width, h / img.height);
-  const [iw, ih] = [img.width * k, img.height * k];
-  return {
-    type: 'image',
-    source: img.source,
-    x: x + (w - iw) / 2,
-    y: y + (h - ih) / 2,
-    w: iw,
-    h: ih,
-  };
-}
 function row(
   x: Item,
   d: PlanDoc,

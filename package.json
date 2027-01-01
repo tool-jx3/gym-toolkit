@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "會動的立體健身動作圖解、訓練表與紀錄（繁體中文）",
+  "description": "會動的立體健身動作圖解、菜單、訓練表與紀錄（繁體中文）",
   "license": "MIT",
   "scripts": {
     "dev": "vite",

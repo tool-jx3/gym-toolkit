@@ -2,7 +2,7 @@
 export const SITE_NAME = '健身動作圖解';
 /** 搜尋結果、分享連結時的說明（build/plugins.ts） */
 export const SITE_SUMMARY =
-  '761 個會動的立體動作（健身、瑜珈、皮拉提斯、伸展）：看用到哪些肌肉、怎麼做、哪裡容易做錯；排一週的訓練表印出來，記下每次的重量看進步。';
+  '761 個會動的立體動作（健身、瑜珈、皮拉提斯、伸展）：看用到哪些肌肉、怎麼做、哪裡容易做錯；排一份從暖身到伸展的菜單跟著做，排一週的訓練表，記下每次的重量看進步。';
 
 export interface Inspiration {
   name: string;
@@ -30,6 +30,7 @@ export const SITE: ToolEntry = {
   },
   parts: [
     { id: 'gym-motion', name: '動作' },
+    { id: 'gym-menu', name: '菜單' },
     {
       id: 'gym-plan',
       name: '訓練表與紀錄',

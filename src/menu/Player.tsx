@@ -1,5 +1,6 @@
 /** 跟著做：立體的人示範，旁邊寫做法，倒數、換邊、休息；做完記到紀錄。 */
 import {
+  Camera,
   Check,
   ListOrdered,
   NotebookPen,
@@ -11,9 +12,11 @@ import {
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CameraCount } from '@/camera/CameraCount';
 import { type Clip, clipOf, ownOf } from '@/motion/catalog';
 import { isHold, needsOf, stepsOf } from '@/motion/howto';
 import { Mannequin } from '@/motion/Mannequin';
+import { tool as motionTool } from '@/motion/model';
 import { thumbUrl } from '@/motion/thumbs';
 import { entryText } from '@/plan/art';
 import {
@@ -76,9 +79,15 @@ export function Player() {
   const [run, show] = useState(live.current);
   const [playing, setPlaying] = useState(true);
   const [list, setList] = useState(false);
+  /* 用鏡頭數：開著沒有、數到幾下（null＝這個動作數不了） */
+  const [camera, setCamera] = useState(false);
+  const [counted, setCounted] = useState<number | null>(null);
+  const sex = motionTool.use((v) => v.sex);
   const last = useRef(0);
-  const now = useRef({ auto, sound, playing });
-  now.current = { auto, sound, playing };
+  /* 鏡頭在數的時候，數到了才往下，不照節奏 */
+  const pace = auto && !(camera && counted !== null);
+  const now = useRef({ auto: pace, sound, playing });
+  now.current = { auto: pace, sound, playing };
   const over = run.at >= beats.length;
 
   const noise = useCallback(
@@ -182,13 +191,25 @@ export function Player() {
     return demoAt(s, clipOf(s.clip)!, beat, r.t + more);
   }, [beats, steps]);
 
+  /* 鏡頭數到一下：出聲，數滿就往下 */
+  const heard = (n: number | null) => {
+    setCounted(n);
+    const beat = beats[live.current.at];
+    if (!n || beat?.kind !== 'work') return;
+    const full = n >= steps[beat.step]!.n;
+    if (now.current.sound === 'voice') speak(String(n));
+    else if (now.current.sound === 'beep' && !full) beep();
+    if (full) set(next(live.current, beats, steps));
+  };
+
   if (over || !b) return <Finish run={run} steps={steps} />;
   const s = steps[b.step]!;
   const c = clipOf(s.clip)!;
   const after = steps[b.step + 1];
-  const tap = waits(b, steps, auto);
+  const tap = waits(b, steps, pace);
   const counting = b.kind === 'work' && s.by === 'reps';
-  const count = Math.min(s.n, Math.floor(run.t / paceOf(c)) + 1);
+  const seeing = camera && counted !== null;
+  const count = seeing ? Math.min(s.n, counted) : Math.min(s.n, Math.floor(run.t / paceOf(c)) + 1);
   const left = Math.max(0, Math.ceil(b.seconds + run.extra - run.t));
   const word = { ready: '準備', work: sideText(s, b) || '做', turn: '換邊', rest: '休息' }[b.kind];
   const needs = needsOf(c);
@@ -258,7 +279,7 @@ export function Player() {
               </span>
               <span className="text-xs text-muted">
                 {counting
-                  ? `共 ${s.n} 下，照示範的速度數`
+                  ? `共 ${s.n} 下，${seeing ? '鏡頭幫你數' : '照示範的速度數'}`
                   : b.kind === 'work'
                     ? '還要撐多久'
                     : '之後開始'}
@@ -307,7 +328,35 @@ export function Player() {
               跳過這個動作
             </Button>
           </div>
-          {tap && (
+          {camera ? (
+            <CameraCount
+              clip={c.id}
+              name={c.name}
+              sex={sex}
+              round={run.at}
+              active={playing && counting}
+              onCount={heard}
+              onClose={() => {
+                setCamera(false);
+                setCounted(null);
+              }}
+            />
+          ) : (
+            s.by === 'reps' && (
+              <div>
+                <Button
+                  icon={<Camera />}
+                  onClick={() => {
+                    wakeSound(sound);
+                    setCamera(true);
+                  }}
+                >
+                  用鏡頭數次數
+                </Button>
+              </div>
+            )
+          )}
+          {tap && !seeing && (
             <p className="m-0 text-sm text-muted">
               照自己的速度做，做完按「做完了」。想讓它自己往下走，打開下面的「照節奏自動往下」。
             </p>

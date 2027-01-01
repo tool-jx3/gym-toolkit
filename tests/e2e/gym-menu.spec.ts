@@ -103,3 +103,40 @@ test('手機寬度：排與跟著做都不會橫向捲動', async ({ page }) => 
   await noSideScroll(page);
   expect(errors).toEqual([]);
 });
+
+test('用鏡頭數次數：拿立體示範當作鏡頭看到的人', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const c = document.createElement('canvas');
+      [c.width, c.height] = [640, 480];
+      const ctx = c.getContext('2d')!;
+      const draw = () => {
+        const from = document.querySelector<HTMLCanvasElement>('[data-testid=menu-canvas]');
+        ctx.fillStyle = '#dfe3e8';
+        ctx.fillRect(0, 0, 640, 480);
+        if (from) ctx.drawImage(from, 44, 0, 552, 480);
+        setTimeout(draw, 50);
+      };
+      draw();
+      return c.captureStream(20);
+    };
+  });
+  const away: string[] = [];
+  page.on('request', (r) => {
+    if (!/127\.0\.0\.1|localhost|^data:|^blob:|fonts\./.test(r.url())) away.push(r.url());
+  });
+  const errors = await openTool(page, ID);
+  await press(page, '開始跟著做');
+  await press(page, '看全部的動作');
+  await press(page, /^\d+ ?徒手深蹲 ?\d 組/);
+  await press(page, '用鏡頭數次數');
+  await expect(page.getByTestId('camera')).toHaveAttribute('data-state', 'ready', {
+    timeout: 30_000,
+  });
+  await expect(page.getByText('鏡頭幫你數')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('menu-clock')).toHaveText('2', { timeout: 40_000 });
+  await press(page, '關掉鏡頭');
+  await expect(page.getByTestId('camera')).toHaveCount(0);
+  expect(away).toEqual([]);
+  expect(errors).toEqual([]);
+});

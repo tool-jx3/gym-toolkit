@@ -14,7 +14,12 @@ export default defineConfig({
   base: './',
   publicDir: false,
   resolve: { alias: { '@': src } },
-  plugins: [react(), tailwindcss(), siteHead(), notices(path.join(src, 'motion/UPSTREAM_LICENSE'))],
+  plugins: [
+    react(),
+    tailwindcss(),
+    siteHead(),
+    notices([path.join(src, 'motion/UPSTREAM_LICENSE'), path.join(src, 'camera/UPSTREAM_LICENSE')]),
+  ],
   worker: { format: 'es', plugins: () => [notices()] },
   build: {
     outDir: path.join(dir, 'dist'),

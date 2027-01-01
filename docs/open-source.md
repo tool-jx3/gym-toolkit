@@ -28,7 +28,7 @@
 
 | 專案 | 授權 | 有什麼 |
 |---|---|---|
-| [SAMARTHJAISWAL/repcount](https://github.com/SAMARTHJAISWAL/repcount)（0★） | MIT，用到的 MediaPipe 是 Apache-2.0 | 用鏡頭數深蹲、伏地挺身、彎舉、開合跳幾下，影像不離開裝置 |
+| [SAMARTHJAISWAL/repcount](https://github.com/SAMARTHJAISWAL/repcount)（0★） | MIT，用到的 MediaPipe 是 Apache-2.0 | 用鏡頭數深蹲、伏地挺身、彎舉、開合跳幾下，影像不離開裝置。**「用鏡頭數次數」參考它的功能**，程式自己寫：每個動作要看哪個關節從立體動作量出來 |
 | [gymcoach-app/gymcoach](https://github.com/gymcoach-app/gymcoach)（220★） | MIT | 組間休息計時、槓片計算、暖身重量、A4 訓練表；要自己架伺服器。**前三項參考它的功能**，程式自己寫 |
 | [reiganarmstrong/workouts-pwa](https://github.com/reiganarmstrong/workouts-pwa)（0★） | MIT | 離線紀錄、休息計時、槓片計算、讀 Strong 的 CSV。**搬紀錄參考它的功能**，程式自己寫 |
 | [Snouzy/workout-cool](https://github.com/Snouzy/workout-cool)（8.8k★） | MIT | 依器材與肌肉排課；動作影片的授權沒有寫，不要用 |
@@ -50,7 +50,3 @@
 ## 找過但沒有的
 
 - **瑜珈、皮拉提斯的動作說明或立體動作**：2027-01-01 沒有找到標了開放授權的。Yoga_Poses-Dataset 沒有寫授權；Roboflow 上的是照片；Posecode 是雙授權；mannequin.js 是 GPL。所以自己擺姿勢、自己寫說明（[motion.md](motion.md) 3.13）。
-
-## 還沒做的
-
-- **用鏡頭數次數**：參考 repcount；要另外下載偵測姿勢的模型。

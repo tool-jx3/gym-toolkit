@@ -7,9 +7,11 @@ import {
   clipOf,
   FAST,
   FIRST,
+  FORCES,
   finds,
   GROUP_LABEL,
   GROUPS,
+  LEVELS,
   MUSCLES,
   REGIONS,
   TOOLS,
@@ -26,6 +28,7 @@ import {
   timesOf,
 } from '@/motion/exporting';
 import { flip, openPose } from '@/motion/figure';
+import { hasGuide, loadGuide } from '@/motion/guide';
 import { isHold, needsOf, oneSide, stepsOf, WAYS, wayOf } from '@/motion/howto';
 import {
   FRAME,
@@ -482,5 +485,30 @@ describe('腿的粗細', () => {
     expect(legs).toBeGreaterThan(200);
     expect(doc(FIRST, { legs: 1 }).legs).toBe(35);
     expect(doc(FIRST, { legs: 'x' }).legs).toBe(100);
+  });
+});
+
+describe('詳細說明', () => {
+  it('每個動作都有難度與怎麼用力；大部分有自己的一份說明，都是繁體', async () => {
+    for (const c of CLIPS) {
+      expect(LEVELS[c.level], c.id).toBeTruthy();
+      expect(FORCES[c.force], c.id).toBeTruthy();
+      expect(c.met, c.id).toBeGreaterThan(0);
+    }
+    const some = CLIPS.filter((c) => hasGuide(c.id));
+    expect(some).toHaveLength(674);
+    for (const c of some) {
+      const g = (await loadGuide(c.id))!;
+      expect(g.about, c.id).toMatch(zh);
+      expect(g.steps.length, c.id).toBeGreaterThanOrEqual(3);
+      /* 簡體字，或這裡沒有人這樣說的 */
+      expect([g.about, ...g.steps].join(''), c.id).not.toMatch(
+        /[这们时为后边对动间压紧]|釐米|俯臥撐/,
+      );
+    }
+  });
+  it('大陸的說法也找得到', () => {
+    const got = CLIPS.filter((c) => finds(c, '硬舉'));
+    expect(got.length).toBeGreaterThan(20);
   });
 });

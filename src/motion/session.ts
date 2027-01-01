@@ -22,6 +22,11 @@ interface View {
   /** 只列出練這塊肌肉、用這種器材的；-1＝不限 */
   muscle: number;
   gear: number;
+  /** 難度、怎麼用力；-1＝不限 */
+  level: number;
+  force: number;
+  /** 做法看詳細的那一份 */
+  detail: boolean;
   /** 暖身、訓練、收操伸展 */
   phase: Phase;
   output: 'image' | 'movie' | 'model' | 'ai';
@@ -49,6 +54,9 @@ export const useView = createPreviewStore<View>(TOOL_ID, {
   auto: true,
   muscle: -1,
   gear: -1,
+  level: -1,
+  force: -1,
+  detail: false,
   phase: 'all',
   output: 'image',
   kinds: ['doll'],

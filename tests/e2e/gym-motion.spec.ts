@@ -277,6 +277,9 @@ test('點肌肉列出動作、暖身與伸展、做法、腿的粗細', async ({
   await expect(page.getByTestId('gym-amount')).toHaveText('30 秒。');
   await tab(page, '做法與錯誤');
   await expect(page.getByTestId('gym-steps').getByRole('listitem')).toHaveCount(4);
+  await page.getByRole('radio', { name: '詳細' }).click();
+  await expect(page.getByText('CC BY 4.0')).toBeVisible();
+  await expect(page.getByTestId('gym-level')).toContainText('入門');
   await expect(page.getByTestId('gym-needs')).toHaveText('一面牆');
 
   await tab(page, '畫面');

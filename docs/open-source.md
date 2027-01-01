@@ -11,8 +11,8 @@
 | 專案 | 授權 | 有什麼 | 注意 |
 |---|---|---|---|
 | [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db)（2.3k★） | 資料 Unlicense（公有領域） | 800 多個動作的英文步驟、難度、推或拉、主要與次要肌肉 | **圖片的來源不清楚，不要用** |
-| [hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset)（24.7k★） | 資料 CC BY 4.0，要標「© MoveKit (https://movekit.com)」 | 849 個動作、13 種語言（有簡體中文） | **影片與圖片只准評估用，不要用** |
-| [exercemus/exercises](https://github.com/exercemus/exercises)（56★） | 程式 MIT，每個動作各自標授權 | 別名、步驟、提示、節奏 | 要逐個看授權 |
+| [hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset)（24.7k★） | 資料 CC BY 4.0，要標「© MoveKit (https://movekit.com)」 | 849 個動作、13 種語言（有簡體中文） | **已加入**：說明、難度、推或拉、MET。影片與圖片只准評估用，不要用 |
+| [exercemus/exercises](https://github.com/exercemus/exercises)（56★） | 程式 MIT，每個動作各自標授權 | 別名、步驟、提示、節奏 | **不用**：872 個裡有 871 個沒有標授權 |
 
 ### 立體人體與肌肉圖
 
@@ -51,5 +51,5 @@
 
 1. **組間休息計時與槓片計算**：不需要新資料，參考 gymcoach 與 workouts-pwa。
 2. **一週練到哪裡的肌肉熱度圖**：用現有的立體身體就能畫，參考 MuscleMap 的呈現方式。
-3. **補上難度、推或拉的篩選**：用 free-exercise-db 的公有領域資料對照。
+3. ~~補上難度、推或拉的篩選~~：已經用 MoveKit 的資料做好。
 4. **用鏡頭數次數**：參考 repcount；要另外下載偵測姿勢的模型。

@@ -5,7 +5,14 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!**/dist", "!**/node_modules", "!**/test-results", "!**/playwright-report"]
+    "includes": [
+      "**",
+      "!**/dist",
+      "!**/src/motion/data",
+      "!**/node_modules",
+      "!**/test-results",
+      "!**/playwright-report"
+    ]
   },
   "formatter": {
     "enabled": true,

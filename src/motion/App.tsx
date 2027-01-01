@@ -29,9 +29,21 @@ import {
   momentNow,
   setMirror,
 } from './actions';
-import { CLIPS, type Clip, finds, GROUP_LABEL, GROUPS, MUSCLES, REGIONS, TOOLS } from './catalog';
+import {
+  CLIPS,
+  type Clip,
+  FORCES,
+  finds,
+  GROUP_LABEL,
+  GROUPS,
+  LEVELS,
+  MUSCLES,
+  REGIONS,
+  TOOLS,
+} from './catalog';
 import { ExportArea } from './ExportArea';
 import { exportModel } from './exporting';
+import { GUIDE_CREDIT, hasGuide, useGuide } from './guide';
 import { needsOf, stepsOf } from './howto';
 import { SEXES } from './library';
 import { addToPlan, logSet } from './link';
@@ -87,10 +99,14 @@ function PlanButtons({ id, name }: { id: string; name: string }) {
 }
 function ClipsTab() {
   const clip = tool.use(clipNow);
-  const { follow, auto, muscle, gear, phase } = useView((s) => s.data);
+  const { follow, auto, muscle, gear, level, force, phase } = useView((s) => s.data);
   const list = useMemo(() => {
     const some = ITEMS.filter(
-      ({ data }) => suits(data, phase, muscle) && (gear < 0 || data.tools.includes(gear)),
+      ({ data }) =>
+        suits(data, phase, muscle) &&
+        (gear < 0 || data.tools.includes(gear)) &&
+        (level < 0 || data.level === level) &&
+        (force < 0 || data.force === force),
     );
     if (phase === 'all' || phase === 'train') return some;
     /* 暖身、伸展：最對得上這塊肌肉的排前面，說明寫做多少 */
@@ -98,8 +114,8 @@ function ClipsTab() {
     return some
       .map((t) => ({ ...t, description: `${amountOf(t.data, phase)}。${t.description}` }))
       .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-  }, [muscle, gear, phase]);
-  const narrowed = muscle >= 0 || gear >= 0 || phase !== 'all';
+  }, [muscle, gear, level, force, phase]);
+  const narrowed = muscle >= 0 || gear >= 0 || level >= 0 || force >= 0 || phase !== 'all';
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <Section title={clip.name} fixed description={clip.en}>
@@ -132,6 +148,20 @@ function ClipsTab() {
             options={anyOf('全部的器材', TOOLS)}
           />
         </Field>
+        <Field label="難度" className="min-w-36 flex-1">
+          <Select
+            value={String(level)}
+            onValueChange={(v) => patchView({ level: Number(v) })}
+            options={anyOf('全部的難度', LEVELS)}
+          />
+        </Field>
+        <Field label="怎麼用力" className="min-w-36 flex-1">
+          <Select
+            value={String(force)}
+            onValueChange={(v) => patchView({ force: Number(v) })}
+            options={anyOf('不限', FORCES)}
+          />
+        </Field>
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button
@@ -146,7 +176,10 @@ function ClipsTab() {
           隨便挑一個
         </Button>
         {narrowed && (
-          <Button variant="ghost" onClick={() => patchView({ muscle: -1, gear: -1, phase: 'all' })}>
+          <Button
+            variant="ghost"
+            onClick={() => patchView({ muscle: -1, gear: -1, level: -1, force: -1, phase: 'all' })}
+          >
             清掉篩選
           </Button>
         )}
@@ -188,6 +221,42 @@ function ClipsTab() {
 
 /* ---------- 做法與錯誤 ---------- */
 
+/** 簡單的是本站寫的重點，詳細的是一個動作一份（guide.ts） */
+function Steps({ clip }: { clip: Clip }) {
+  const detail = useView((s) => s.data.detail);
+  const guide = useGuide(clip.id);
+  const long = detail && hasGuide(clip.id);
+  const steps = long ? guide?.steps : stepsOf(clip);
+  return (
+    <>
+      {hasGuide(clip.id) && (
+        <Segmented
+          aria-label="寫得多詳細"
+          value={detail ? 'long' : 'short'}
+          onValueChange={(v) => patchView({ detail: v === 'long' })}
+          options={[
+            { value: 'short', label: '重點' },
+            { value: 'long', label: '詳細' },
+          ]}
+        />
+      )}
+      {long && guide && <p className="m-0 text-sm">{guide.about}</p>}
+      {steps ? (
+        <ol
+          className="m-0 flex list-decimal flex-col gap-1.5 pl-5 text-sm leading-relaxed"
+          data-testid="gym-steps"
+        >
+          {steps.map((s) => (
+            <li key={s}>{s}</li>
+          ))}
+        </ol>
+      ) : (
+        <p className="m-0 text-sm text-muted">正在載入說明…</p>
+      )}
+      {long && <p className="m-0 text-xs text-muted">{GUIDE_CREDIT}</p>}
+    </>
+  );
+}
 function StudyTab() {
   const d = tool.use((v) => v);
   const clip = clipNow(d);
@@ -197,14 +266,7 @@ function StudyTab() {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <Section title={`怎麼做：${clip.name}`} fixed>
-        <ol
-          className="m-0 flex list-decimal flex-col gap-1.5 pl-5 text-sm leading-relaxed"
-          data-testid="gym-steps"
-        >
-          {stepsOf(clip).map((t) => (
-            <li key={t}>{t}</li>
-          ))}
-        </ol>
+        <Steps clip={clip} />
         <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
           <dt className="text-muted">要準備</dt>
           <dd className="m-0" data-testid="gym-needs">
@@ -212,6 +274,10 @@ function StudyTab() {
           </dd>
           <dt className="text-muted">做多少</dt>
           <dd className="m-0">{amountOf(clip, phase)}</dd>
+          <dt className="text-muted">難度</dt>
+          <dd className="m-0" data-testid="gym-level">
+            {LEVELS[clip.level]}，{clip.compound ? '一次練好幾個地方' : '專練一個地方'}
+          </dd>
         </dl>
         <PlanButtons id={clip.id} name={clip.name} />
       </Section>

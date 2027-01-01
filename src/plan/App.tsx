@@ -1,15 +1,27 @@
 /** 訓練表與紀錄：排一週的訓練、該拿多重的啞鈴、記下每一組與進步的圖。規格：docs/plan.md */
-import { ClipboardCopy, Dices, NotebookPen, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import {
+  ClipboardCopy,
+  Dices,
+  FileDown,
+  FileUp,
+  NotebookPen,
+  Plus,
+  RefreshCw,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useDeferredValue, useMemo, useState } from 'react';
-import { copyText } from '@/core/files';
+import { copyText, downloadText, pickFiles } from '@/core/files';
 import { openPart } from '@/core/parts';
-import { type Clip, clipOf } from '@/motion/catalog';
+import { type Clip, clipOf, MUSCLES } from '@/motion/catalog';
 import { needsOf } from '@/motion/howto';
 import { showClip } from '@/motion/link';
+import { tool as motionTool } from '@/motion/model';
 import { thumbUrl } from '@/motion/thumbs';
 import { type Thumbs, useThumbs } from '@/motion/useThumbs';
 import {
   Button,
+  Chips,
   Field,
   IconButton,
   Notice,
@@ -25,6 +37,9 @@ import { createDocFields } from '@/ui/docFields';
 import { PicturePdfButton } from '@/ui/PicturePdf';
 import { PictureToolShell } from '@/ui/PictureToolShell';
 import { A4, entryText, noteOf, planText, progressPicture, weekPicture } from './art';
+import { useBodies } from './bodies';
+import { logCsv, mergeLog, readLog } from './csv';
+import { HEATS, type Heat, heatOf, heatPicture } from './heat';
 import {
   addEntry,
   bestByDay,
@@ -34,11 +49,13 @@ import {
   firstWeight,
   isDate,
   lastOf,
+  MAX_LOG,
   type PlanDoc,
   replan,
   swapItem,
   today,
   tool,
+  uid,
 } from './model';
 import {
   type Day,
@@ -57,17 +74,22 @@ import {
 import { patchView, type TabId, useView } from './session';
 import { GOAL_LABEL, KIT_LABEL, LEVEL_LABEL, S } from './strings';
 import {
+  BARS,
   forReps,
   LEVELS,
   LIFT_LABEL,
   LIFTS,
   oneRep,
+  PLATES,
   pairsFor,
+  platesFor,
   startWith,
   toKg,
   toUnit,
   UNITS,
+  type Unit,
   usefulWeight,
+  warmSets,
   weightText,
 } from './weights';
 
@@ -369,7 +391,97 @@ function WeightTab() {
             `體重裡的脂肪不會幫忙出力，所以這裡用 ${weightText(Math.round(used), unit)} 來算。`}
         </Notice>
       </Section>
+      <PlatesSection unit={unit} />
     </div>
+  );
+}
+/** 槓鈴要掛哪幾片、之前怎麼一組一組往上加 */
+function PlatesSection({ unit }: { unit: Unit }) {
+  const view = useView((s) => s.data);
+  const bar = BARS[unit].includes(view.bar) ? view.bar : BARS[unit][0]!;
+  const sizes = PLATES[unit].filter((p) => !view.without.includes(p));
+  const { side, total } = platesFor(view.target, bar, sizes);
+  const warm = warmSets(total, bar, sizes);
+  const most = PLATES[unit][0]!;
+  const text = (list: readonly number[]) =>
+    list.length ? `兩邊各掛 ${list.join('、')} ${unit}` : '不用掛';
+  return (
+    <Section title="槓鈴要掛哪幾片" persistKey="gym-plan:plates">
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="想要一共多重">
+          <NumberInput
+            min={bar}
+            max={unit === 'kg' ? 500 : 1100}
+            step={unit === 'kg' ? 2.5 : 5}
+            precision={2}
+            unit={unit}
+            value={view.target}
+            onChange={(target) => patchView({ target })}
+          />
+        </Field>
+        <Field label="槓子多重">
+          <Select
+            value={String(bar)}
+            onValueChange={(v) => patchView({ bar: Number(v) })}
+            options={BARS[unit].map((v) => ({ value: String(v), label: `${v} ${unit}` }))}
+          />
+        </Field>
+      </div>
+      <Field label="有哪些槓片" hint="沒有的按一下關掉。">
+        <Chips
+          aria-label="有哪些槓片"
+          items={PLATES[unit].map((p) => ({ value: String(p), label: String(p) }))}
+          values={sizes.map(String)}
+          onPick={(v) =>
+            patchView({
+              without: view.without.includes(Number(v))
+                ? view.without.filter((p) => p !== Number(v))
+                : [...view.without, Number(v)],
+            })
+          }
+        />
+      </Field>
+      <div
+        className="flex h-24 items-center overflow-hidden rounded-md border border-border bg-surface-2 px-3"
+        aria-hidden="true"
+      >
+        <span className="h-2 w-10 shrink-0 bg-border-strong" />
+        <span className="h-5 w-2 shrink-0 bg-border-strong" />
+        {side.map((p, i) => (
+          <span
+            // biome-ignore lint/suspicious/noArrayIndexKey: 一樣的槓片可以有好幾片，順序就是位置
+            key={i}
+            className="mx-px flex w-6 shrink-0 items-center justify-center rounded-sm bg-accent text-[0.625rem] text-accent-contrast tabular-nums"
+            style={{ height: `${36 + 52 * Math.sqrt(p / most)}%` }}
+          >
+            {p}
+          </span>
+        ))}
+        <span className="h-2 min-w-6 flex-1 bg-border-strong" />
+      </div>
+      <p className="m-0 text-sm" data-testid="plan-plates">
+        <b>{text(side)}</b>，一共 {total} {unit}。
+        {Math.abs(total - view.target) > 0.01 &&
+          `這些槓片湊不出 ${view.target} ${unit}，這是不超過的最大重量。`}
+      </p>
+      {warm.length > 0 && (
+        <>
+          <p className="m-0 text-sm text-muted">正式做之前，一組一組往上加：</p>
+          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm" data-testid="plan-warm">
+            {warm.map((w) => (
+              <li key={w.weight} className="flex flex-wrap gap-x-3">
+                <b className="tabular-nums">
+                  {w.weight} {unit} × {w.reps}
+                </b>
+                <span className="text-muted">
+                  {w.weight === bar ? '只拿空槓' : text(platesFor(w.weight, bar, sizes).side)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Section>
   );
 }
 
@@ -389,6 +501,7 @@ function LogTab() {
       <SetForm key={clip.id} clip={clip} d={d} />
       <Stats clip={clip} d={d} />
       <History clip={clip} d={d} />
+      <Transfer d={d} />
     </div>
   );
 }
@@ -572,6 +685,60 @@ function History({ clip, d }: { clip: Clip; d: PlanDoc }) {
   );
 }
 
+/** 紀錄存成試算表看得懂的檔案，或從別的紀錄 App 搬過來 */
+function Transfer({ d }: { d: PlanDoc }) {
+  const toast = useToast();
+  const [unknown, setUnknown] = useState<readonly string[]>([]);
+  const bring = async () => {
+    const [file] = await pickFiles({ accept: '.csv,text/csv' });
+    if (!file) return;
+    const got = readLog(await file.text());
+    setUnknown(got.unknown);
+    if (!got.ok) {
+      toast({ title: '這個檔案裡找不到日期、動作、次數的欄位', tone: 'danger' });
+      return;
+    }
+    const before = tool.now().log.length;
+    const next = mergeLog(tool.now().log, got.entries, uid);
+    tool.edit((v) => {
+      v.log = next.slice(-MAX_LOG);
+    });
+    const n = next.length - before;
+    toast(
+      n
+        ? { title: `加了 ${n} 組紀錄`, tone: 'success' }
+        : { title: '沒有新的紀錄可以加', tone: 'warning' },
+    );
+  };
+  return (
+    <Section
+      title="搬紀錄（CSV）"
+      persistKey="gym-plan:csv"
+      defaultOpen={false}
+      description="存成試算表打得開的檔案，或把別的紀錄 App 匯出的 CSV 加進來。已經有的不會重複加。"
+    >
+      <div className="flex flex-wrap gap-2">
+        <Button
+          icon={<FileDown />}
+          disabled={!d.log.length}
+          onClick={() => downloadText(logCsv(d.log), `健身紀錄 ${today()}.csv`, 'text/csv')}
+        >
+          存成 CSV
+        </Button>
+        <Button icon={<FileUp />} onClick={() => void bring()}>
+          從 CSV 加進來
+        </Button>
+      </div>
+      {unknown.length > 0 && (
+        <Notice tone="warning">
+          這幾個動作認不出來，沒有加：{unknown.slice(0, 12).join('、')}
+          {unknown.length > 12 && `，還有 ${unknown.length - 12} 個`}。
+        </Notice>
+      )}
+    </Section>
+  );
+}
+
 /* ---------- 整頁 ---------- */
 
 function Output({ d, thumbs, waiting }: { d: PlanDoc; thumbs: Thumbs; waiting: boolean }) {
@@ -606,13 +773,25 @@ function Output({ d, thumbs, waiting }: { d: PlanDoc; thumbs: Thumbs; waiting: b
     </Section>
   );
 }
+/** 大肌群裡練得少的 */
+function fewText(sets: readonly number[], heat: Heat): string {
+  if (!sets.some((v) => v > 0))
+    return heat === 'log' ? '這七天還沒有紀錄。' : '訓練表上還沒有動作。';
+  const few = ['胸肌', '背闊肌', '股四頭肌', '大腿後側', '臀肌', '腹肌'].filter(
+    (m) => sets[MUSCLES.indexOf(m)]! < 6,
+  );
+  return few.length ? `${few.join('、')}還不到 6 組，可以多排一點。` : '大肌群都練到 6 組以上。';
+}
 export function App() {
   const d = useDeferredValue(tool.use((v) => v));
-  const { tab, view, clip: picked } = useView((s) => s.data);
+  const { tab, view, heat, clip: picked } = useView((s) => s.data);
   const { plan, log, unit } = d;
   const ids = useMemo(() => [...new Set(plan.flatMap((p) => p.items.map((x) => x.clip)))], [plan]);
   const { thumbs, waiting } = useThumbs(ids);
   const clip = chosen(d, picked);
+  const perMuscle = useMemo(() => heatOf(d, heat, today()), [d, heat]);
+  const { bodies, waiting: drawing } = useBodies(perMuscle, d.me.sex, view === 'body');
+  const hot = motionTool.use((v) => v.colors.muscle);
   const views = useMemo(
     () => [
       {
@@ -627,8 +806,14 @@ export function App() {
         name: `${clip.name}的進步`,
         picture: () => progressPicture(clip, bestByDay(log, clip.id), unit),
       },
+      {
+        value: 'body',
+        label: '練到哪裡',
+        name: heat === 'plan' ? '一週練到哪裡' : '這七天練到哪裡',
+        picture: () => heatPicture(perMuscle, heat, bodies, hot),
+      },
     ],
-    [d, thumbs, clip, log, unit],
+    [d, thumbs, clip, log, unit, perMuscle, heat, bodies, hot],
   );
   const sets = plan.reduce(
     (a, p) => a + p.items.reduce((s, x) => s + doseOf(clipOf(x.clip)!, d.goal).sets, 0),
@@ -648,20 +833,35 @@ export function App() {
         })
       }
       view={view}
-      onView={(v) => patchView({ view: v as 'week' | 'progress' })}
+      onView={(v) => patchView({ view: v as typeof view })}
       tabs={[
         { value: 'plan', label: '訓練表', content: <PlanTab /> },
-        { value: 'weight', label: '啞鈴重量', content: <WeightTab /> },
+        { value: 'weight', label: '拿多重', content: <WeightTab /> },
         { value: 'log', label: '紀錄', content: <LogTab /> },
       ]}
       views={views}
-      waiting={waiting && d.pictures}
+      waiting={(waiting && d.pictures && view === 'week') || drawing}
       output={<Output d={d} thumbs={thumbs} waiting={waiting} />}
       below={`${
         view === 'week'
           ? `一週 ${plan.length} 天，一共 ${sets} 組。`
-          : `${clip.name}：${bestByDay(log, clip.id).length} 天的紀錄。`
+          : view === 'body'
+            ? fewText(perMuscle, heat)
+            : `${clip.name}：${bestByDay(log, clip.id).length} 天的紀錄。`
       }${S.care}`}
+      above={
+        view === 'body' && (
+          <Segmented
+            aria-label="看哪一份"
+            value={heat}
+            onValueChange={(v) => patchView({ heat: v })}
+            options={HEATS.map((value) => ({
+              value,
+              label: value === 'plan' ? '照訓練表' : '這七天的紀錄',
+            }))}
+          />
+        )
+      }
       stage={{ maxViewportHeight: 'min(78dvh, 980px)', sharp: true }}
     />
   );

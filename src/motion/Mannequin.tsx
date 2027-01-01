@@ -91,7 +91,9 @@ export function Mannequin({
   useEffect(() => {
     if (!got || !ready) return;
     const paint = paintOf(doc);
-    stage.current?.setLook(aimLook(got.kit.take.aim, FOV, aspect, mirror));
+    const look = aimLook(got.kit.take.aim, FOV, aspect, mirror);
+    /* 直的畫面：槓子的兩頭也要看得到 */
+    stage.current?.setLook(aspect < 1 ? { ...look, far: look.far * 1.15 } : look);
     let id = 0;
     let last = Number.NaN;
     const long = clipOf(clip)!.seconds;

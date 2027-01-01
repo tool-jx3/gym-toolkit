@@ -1,7 +1,9 @@
 /** 訓練表與紀錄（gym-plan）：排一週、換動作、份量、啞鈴重量、紀錄、圖與文字。說明 docs/plan.md */
 import { describe, expect, it } from 'vitest';
-import { clipOf, TOOLS } from '@/motion/catalog';
+import { clipOf, MUSCLES, TOOLS } from '@/motion/catalog';
 import { planText, progressPicture, ticksOf, weekPicture } from '@/plan/art';
+import { logCsv, mergeLog, readCsv, readLog } from '@/plan/csv';
+import { heatOf, heatPicture, setsPer, tintOf } from '@/plan/heat';
 import {
   addClip,
   addEntry,
@@ -34,12 +36,15 @@ import {
   LEVELS,
   LIFTS,
   oneRep,
+  PLATES,
   pairsFor,
+  platesFor,
   startFor,
   startWith,
   toKg,
   toUnit,
   usefulWeight,
+  warmSets,
 } from '@/plan/weights';
 
 let n = 0;
@@ -240,5 +245,81 @@ describe('圖與文字', () => {
     expect(text).toContain('一週的訓練表（一週 3 天・有啞鈴・練肌肉）');
     expect(text).toContain('【第 3 天　全身 C】');
     expect(text).toContain('・啞鈴高腳杯深蹲　3 組 × 8～12 下');
+  });
+});
+
+describe('槓片', () => {
+  it('從大片開始放，湊不到就取不超過的', () => {
+    expect(platesFor(100, 20, PLATES.kg)).toEqual({ side: [25, 15], total: 100 });
+    expect(platesFor(62, 20, PLATES.kg)).toEqual({ side: [20], total: 60 });
+    expect(platesFor(60, 20, [10, 5])).toEqual({ side: [10, 10], total: 60 });
+    expect(platesFor(10, 20, PLATES.kg)).toEqual({ side: [], total: 20 });
+    expect(platesFor(135, 45, PLATES.lb).side).toEqual([45]);
+  });
+  it('熱身一組比一組重，都比正式的輕', () => {
+    for (const target of [25, 60, 100, 180]) {
+      const list = warmSets(target, 20, PLATES.kg);
+      expect(list[0]!.weight).toBe(20);
+      list.slice(1).forEach((w, i) => {
+        expect(w.weight).toBeGreaterThan(list[i]!.weight);
+        expect(w.weight).toBeLessThan(target);
+      });
+    }
+    expect(warmSets(20, 20, PLATES.kg)).toEqual([]);
+  });
+});
+
+describe('練到哪裡', () => {
+  it('照組數加總，太少的不算', () => {
+    const quads = MUSCLES.indexOf('股四頭肌');
+    expect(setsPer([{ clip: 'barbell-squat', sets: 3 }])[quads]).toBe(3);
+    expect(setsPer([{ clip: 'nope', sets: 3 }]).every((v) => v === 0)).toBe(true);
+    const d = initialDoc();
+    expect(heatOf(d, 'log', '2027-01-08').every((v) => v === 0)).toBe(true);
+    for (const date of ['2027-01-01', '2027-01-02', '2027-01-08'])
+      addEntry(d, { clip: 'barbell-squat', date, kg: 60, n: 8 });
+    expect(heatOf(d, 'log', '2027-01-08')[quads]).toBe(2);
+    expect(tintOf([0, 6, 99])).toEqual([
+      [1, 0.5],
+      [2, 1],
+    ]);
+    const pic = heatPicture(heatOf(d, 'plan', '2027-01-08'), 'plan');
+    expect(pic.items.filter((s) => s.type === 'text').length).toBeGreaterThan(22 * 2);
+  });
+});
+
+describe('CSV', () => {
+  const log = [
+    { id: 'a', clip: 'barbell-squat', date: '2027-01-01', kg: 62.5, n: 8 },
+    { id: 'b', clip: 'front-plank-on-elbows', date: '2027-01-02', kg: 0, n: 45 },
+  ];
+  it('存出去再讀回來一樣，不會重複加', () => {
+    const got = readLog(logCsv(log));
+    expect(got).toMatchObject({ ok: true, unknown: [] });
+    expect(got.entries).toEqual(log.map(({ id: _, ...e }) => e));
+    let n = 0;
+    const id = () => `n${n++}`;
+    expect(mergeLog(log, got.entries, id)).toHaveLength(2);
+    expect(mergeLog(log, [...got.entries, ...got.entries], id)).toHaveLength(4);
+    expect(mergeLog([], got.entries, id)).toHaveLength(2);
+  });
+  it('別的紀錄 App 的欄位：分號、磅、休息的列、字的順序', () => {
+    const text = [
+      'Date;Workout Name;Exercise Name;Set Order;Weight;Weight Unit;Reps;Seconds',
+      '2026-12-30 18:02:11;"Legs; heavy";Squat (Barbell);1;135;lbs;5;0',
+      '2026-12-30 18:02:11;Legs;Squat (Barbell);Rest Timer;0;;0;90',
+      '2026-12-30 18:02:11;Legs;Flying Carpet;1;10;lbs;5;0',
+      'not a date;Legs;Squat (Barbell);1;135;lbs;5;0',
+    ].join('\n');
+    const got = readLog(text);
+    expect(got.entries).toEqual([
+      { clip: 'barbell-squat', date: '2026-12-30', kg: toKg(135, 'lb'), n: 5 },
+    ]);
+    expect(got.unknown).toEqual(['Flying Carpet']);
+    expect(readLog('a,b\n1,2').ok).toBe(false);
+    expect(readCsv('"a ""b""",c\r\n"x\ny",z')).toEqual([
+      ['a "b"', 'c'],
+      ['x\ny', 'z'],
+    ]);
   });
 });

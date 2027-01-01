@@ -333,3 +333,20 @@ test('專案檔：存下來再打開，設定一樣', async ({ page }) => {
   await expect.poll(async () => (await doc(page)).speed).toBe(150);
   expect(errors).toEqual([]);
 });
+
+test('兩個動作並排：換一個、左右對調、回到原本的畫面', async ({ page }) => {
+  const errors = await openTool(page, 'gym-motion');
+  await page.getByRole('tab', { name: '比較', exact: true }).click();
+  const [a, b] = [page.getByTestId('gym-compare-a'), page.getByTestId('gym-compare-b')];
+  await expect(a).toHaveAttribute('data-state', 'ready');
+  await expect(b).toHaveAttribute('data-state', 'ready');
+  await expect(a).toHaveAttribute('data-clip', 'barbell-squat');
+  await page.getByTestId('gym-similar').getByRole('button', { name: '徒手深蹲' }).click();
+  await expect(b).toHaveAttribute('data-clip', 'bodyweight-squat');
+  await page.getByRole('button', { name: '左右對調' }).click();
+  await expect(a).toHaveAttribute('data-clip', 'bodyweight-squat');
+  await expect(b).toHaveAttribute('data-clip', 'barbell-squat');
+  await page.getByRole('tab', { name: '做法與錯誤', exact: true }).click();
+  await expect(page.getByTestId('gym-canvas')).toHaveAttribute('data-state', 'ready');
+  expect(errors).toEqual([]);
+});

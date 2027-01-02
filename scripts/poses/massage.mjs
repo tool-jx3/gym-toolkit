@@ -237,9 +237,9 @@ export const MASSAGE = [
           pelvis: [lean],
           head: [8],
           armL: hand(z),
-          armR: { ...hand(z - 7), off: [-3, 9.5, z - 8], f: [0.35, -0.1, 1], pole: [-1, 0, -0.5] },
+          armR: { ...hand(z), off: [-6, 8, z + 2], f: [0.35, -0.1, 1], pole: [-1, 0, -0.5] },
         });
-      return roll(at(14, 16), at(-2, 8), 1.8, 0.3);
+      return roll(at(18, 20), at(4, 12), 1.8, 0.3);
     })(),
     props: ON_CHAIR,
     view: SIDE,
@@ -443,12 +443,7 @@ export const MASSAGE = [
           chest: [12],
           head: [16],
           legs: { at: [11, 8.5, 46], foot: 'flat', toe: [0, 1] },
-          arms: {
-            at: [9, 36, -61 + d],
-            f: [-0.9, 0.1, -0.4],
-            palm: [0, 0.9, 0.5],
-            pole: [1, 0.5, 0.2],
-          },
+          arms: { on: 'head', off: [7, -3, -10], pole: [1, 0.5, 0.2] },
           parts: [rollAt(-45 + d / 2)],
         });
       return roll(at(-6), at(7), 2, 0.5);

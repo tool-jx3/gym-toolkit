@@ -48,6 +48,7 @@ const url = await page.evaluate(async (list) => {
       muscles: clip.muscles,
       mark: c.mark ?? null,
       gear: c.gear ?? 'all',
+      ghost: c.ghost ?? 'off',
       folds,
       colors: { body: '#cad5e1', muscle: '#ff5a4e' },
     };

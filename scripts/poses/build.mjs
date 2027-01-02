@@ -57,8 +57,15 @@ const LIMBS = [
   ['arm', ['fore0', 'fore1', 'fore2', 'grip']],
 ];
 /** keys：[姿勢, 用幾秒到這個姿勢, 停幾秒]，最後回到第一個 */
-function frames(fig, keys) {
-  const spots = keys.map(([p]) => fig.settle(p));
+function frames(fig, keys, id) {
+  const spots = keys.map(([p], i) => {
+    const t = fig.settle(p);
+    fig.short.forEach((v, k) => {
+      if (v > 3)
+        console.log(id, fig.sex, `第 ${i + 1} 個姿勢`, k ? '右手' : '左手', '差', v.toFixed(0));
+    });
+    return t;
+  });
   const plan = [];
   let at = 0;
   keys.forEach(([, , hold], i) => {
@@ -233,7 +240,7 @@ function spoil(keys, patch) {
 function record(c, sex) {
   const rig = c.rig ?? 'palm-flat';
   const fig = figure(sex, rig);
-  const good = frames(fig, c.keys);
+  const good = frames(fig, c.keys, c.id);
   const forms = { good: good.list.length };
   const chunks = columns(good.list);
   /* 椅子、滾筒：fixed 不會動，moving 的位置寫在每個姿勢的 parts */
@@ -242,7 +249,7 @@ function record(c, sex) {
   const { box, view } = bounds(fig, good.list, c.view, around);
   const guides = {};
   for (const [id, , , patch] of c.wrong ?? []) {
-    const bad = frames(fig, spoil(c.keys, patch)).list;
+    const bad = frames(fig, spoil(c.keys, patch), `${c.id}/${id}`).list;
     forms[id] = bad.length;
     chunks.push(...columns(bad));
     guides[id] = bounds(fig, bad, c.view, around).view;
@@ -280,7 +287,9 @@ const all = [...YOGA, ...PILATES, ...STRETCHES, ...GENTLE, ...MASSAGE];
 /* 算過的留在 node_modules/.cache：姿勢與算法沒改就不用再算；分幾個程序一起算 */
 const cache = new URL('../../node_modules/.cache/poses/', import.meta.url);
 fs.mkdirSync(cache, { recursive: true });
-const code = ['figure.mjs', 'build.mjs'].map((f) => fs.readFileSync(new URL(f, import.meta.url)));
+const code = ['figure.mjs', 'shape.mjs', 'build.mjs'].map((f) =>
+  fs.readFileSync(new URL(f, import.meta.url)),
+);
 const fileOf = (c, sex) => {
   const h = createHash('sha1');
   for (const v of [...code, sex, JSON.stringify([c.keys, c.view, c.rig, c.wrong, c.props])])

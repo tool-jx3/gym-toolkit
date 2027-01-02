@@ -66,7 +66,7 @@ const COBRA = pose(PRONE, {
   pelvis: [82],
   chest: [-36],
   head: [-10],
-  arms: palm(22, 40, [0, 0, 1], { pole: [0.35, 0.2, -1] }),
+  arms: palm(24, 40, [-0.1, 0, 1], { pole: [0.6, 0.2, -1] }),
 });
 const LUNGE = {
   legL: sole(9, 46),
@@ -580,7 +580,7 @@ export const YOGA = [
         pelvis: [0, 0, 50],
         chest: [0, 0, 26],
         head: [0, -10],
-        legL: sole(30, 0, { toe: [1, 0.1] }),
+        legL: sole(30, 0, { toe: [1, 0.1], pole: [1, 0, 0.3] }),
         legR: { at: [-46, 12, 0], foot: 10 },
         armL: { at: [66, 12, 6], f: [0.3, -1, 0], palm: [0, 0, -1] },
         armR: { on: 'thighR', off: [-6, 9, 0], palm: DOWN },
@@ -590,7 +590,7 @@ export const YOGA = [
         pelvis: [0, 0, 92],
         chest: [0, 0, 10],
         head: [0, -20],
-        legL: sole(30, 0, { toe: [1, 0.1] }),
+        legL: sole(30, 0, { toe: [1, 0.1], pole: [1, 0, 0.3] }),
         legR: { dir: [-1, 0.02, 0], foot: 2 },
         armL: { at: [66, 12, 6], f: [0.3, -1, 0], palm: [0, 0, -1] },
         armR: { dir: [0, 1, 0], bend: 2, palm: [0, 0, 1] },
@@ -794,7 +794,8 @@ export const YOGA = [
         hip: [0, 48, -6],
         chest: [0],
         head: [0],
-        arms: { on: 'kneeL', off: [-4, 6, -3], palm: DOWN },
+        armL: { on: 'kneeL', off: [4, 6, -5], palm: DOWN },
+        armR: { on: 'kneeL', off: [-5, 6, -2], palm: DOWN },
       }),
       LOWLUNGE,
     ),
@@ -983,11 +984,12 @@ export const YOGA = [
       pose(FOURS, { hip: [0, 46, 0] }),
       pose(SIT, {
         hip: [0, 16, 0],
-        pelvis: [22],
-        chest: [-14],
+        pelvis: [42],
+        chest: [-12],
+        head: [-8],
         legL: { at: [-15, 7, 27], foot: 15, floor: true, pole: [1, 0, 0.7] },
         legR: { at: [-9, 7, -84], foot: 63, floor: true, pole: [0, -1, 0.1] },
-        arms: palm(22, 44),
+        arms: palm(25, 54, [0.2, 0, 1]),
       }),
       2.2,
     ),
@@ -1048,7 +1050,7 @@ export const YOGA = [
     en: 'Head-to-Knee Pose',
     also: '單腿坐姿前彎 janu sirsasana',
     keys: (() => {
-      const legR = { at: [5, 8, 38], foot: 15, floor: true, pole: [-1, 0.1, 0.2] };
+      const legR = { at: [-5, 8, 34], foot: 15, floor: true, pole: [-1, 0.03, -0.3] };
       return hold(
         pose(SIT, { legR }),
         pose(SIT, {
@@ -1102,7 +1104,7 @@ export const YOGA = [
           chest: [0, 42],
           head: [0, 32],
           armL,
-          armR: { on: 'kneeL', off: [7, 0, 2], palm: [-1, 0, -0.3], pole: [-1, -0.5, 0] },
+          armR: { on: 'shinL', off: [7, 10, 1], palm: [-1, 0, -0.3], pole: [-0.5, -1, 0.3] },
         }),
       );
     })(),
@@ -1132,12 +1134,12 @@ export const YOGA = [
     also: '蝴蝶式 青蛙腿 baddha konasana',
     keys: (() => {
       const legs = {
-        at: [5, 8, 36],
+        at: [8, 9, 36],
         floor: true,
-        pole: [1, 0.15, -0.05],
+        pole: [1, 0.05, -0.55],
         foot: [
-          [0.15, 0, 1],
-          [1, 0.25, 0],
+          [-0.45, -0.3, 0.9],
+          [0.95, 0.3, 0.03],
         ],
       };
       const arms = { on: 'toeL', off: [-1, 5, 1], f: [-0.5, -0.4, 1], palm: [-0.7, -0.7, 0] };
@@ -1382,8 +1384,8 @@ export const YOGA = [
         pose(LIE, { legs: { at: [8, 46, 38], pole: [0, 1, 0.2], foot: 10 }, arms }),
         pose(LIE, {
           pelvis: [-90, 0, 0, 68],
-          chest: [0, -62],
-          head: [0, -30],
+          chest: [-10, -62],
+          head: [-10, -30],
           legL: { at: [32, 8, 46], pole: [1, 0, -0.5], foot: 15, floor: true },
           legR: { at: [34, 20, 42], pole: [1, 0.1, -0.5], foot: 15 },
           arms,

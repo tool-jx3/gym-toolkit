@@ -4,17 +4,24 @@
  */
 import {
   type BufferGeometry,
+  ConstantAlphaFactor,
+  CustomBlending,
   DoubleSide,
   Group,
   MathUtils,
   Matrix4,
   Mesh,
   MeshStandardMaterial,
+  NearestFilter,
+  OneMinusConstantAlphaFactor,
   PlaneGeometry,
-  type Raycaster,
+  Raycaster,
+  Scene,
+  ShaderMaterial,
   SRGBColorSpace,
   Texture,
   Vector3,
+  WebGLRenderTarget,
 } from 'three';
 import { COLORS, LIMBS } from '@/core/paint/openpose';
 import {
@@ -37,6 +44,14 @@ import { blend, lay, type Pose, sample } from './pose';
 import { bodyGeometry, dress } from './skin';
 
 export const GEARS = ['all', 'held', 'none'] as const;
+/** 不在手上的器材：擋到人才半透明、一直半透明、實心 */
+export const GHOSTS = ['auto', 'on', 'off'] as const;
+/** 半透明的時候留多少 */
+const FAINT = 0.3;
+/** 擋到人幾成的點開始變淡、幾成淡到底 */
+const HIDES = [0.07, 0.25] as const;
+/** 一輪看幾個時候：整段動作用同一個濃淡，播放時不會閃 */
+const LOOKS = 3;
 /** 一張圖要畫的東西 */
 export interface Shot extends Tint {
   kit: Kit;
@@ -48,6 +63,7 @@ export interface Shot extends Tint {
   /** 左右相反 */
   mirror: boolean;
   gear: (typeof GEARS)[number];
+  ghost: (typeof GHOSTS)[number];
   /** 肌肉線條（0～100） */
   folds: number;
 }
@@ -101,10 +117,38 @@ export class GymStage extends PaintStage {
   /** 滑鼠指著的肌肉；只有預覽看得到，存出去的圖沒有 */
   private spot: number | null = null;
   private painting = false;
+  /** 這一次先不畫不在手上的器材 */
+  private bare = false;
+  /** 同一個角度、同一個動作只算一次擋到多少 */
+  private hides: { key: string; take: Take; kept: number } | null = null;
+  private readonly under = new WebGLRenderTarget(4, 4, {
+    minFilter: NearestFilter,
+    magFilter: NearestFilter,
+    depthBuffer: false,
+  });
+  private readonly veil = new Scene();
+  private readonly sheet = new Mesh(
+    new PlaneGeometry(2, 2),
+    new ShaderMaterial({
+      vertexShader:
+        'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader:
+        'uniform sampler2D tUnder; varying vec2 vUv; void main() { gl_FragColor = texture2D(tUnder, vUv); }',
+      uniforms: { tUnder: { value: this.under.texture } },
+      depthTest: false,
+      depthWrite: false,
+      transparent: true,
+      blending: CustomBlending,
+      blendSrc: ConstantAlphaFactor,
+      blendDst: OneMinusConstantAlphaFactor,
+    }),
+  );
 
   constructor(canvas: HTMLCanvasElement) {
     super(canvas);
     this.view.scene.add(this.root);
+    this.sheet.frustumCulled = false;
+    this.veil.add(this.sheet);
     this.water = new Mesh(
       new PlaneGeometry(160, 330).rotateX(-Math.PI / 2),
       new MeshStandardMaterial({
@@ -139,7 +183,11 @@ export class GymStage extends PaintStage {
     this.ground.position.y = shot.kit.take.water === null ? -0.15 : -1e5;
     if (o.kind !== 'bones') {
       /* 光跟著鏡頭轉：轉到哪一面都看得清楚 */
-      super.paint({ ...o, doc: { ...o.doc, sun: o.doc.sun + o.look.yaw } });
+      const turned = { ...o, doc: { ...o.doc, sun: o.doc.sun + o.look.yaw } };
+      const kept = o.kind === 'depth' ? 1 : this.keptOf(shot, o.look);
+      if (kept < 1) this.paintUnder(turned);
+      super.paint(turned);
+      if (kept < 1) this.lay(o.target, 1 - kept);
       this.water.visible = false;
       return;
     }
@@ -151,6 +199,67 @@ export class GymStage extends PaintStage {
     this.flatten(o.width, o.height, this.boneMarks(o));
     renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(null);
+  }
+
+  /* ---------- 器材半透明 ---------- */
+
+  /** 沒有那些器材的同一張圖 */
+  private paintUnder(o: PaintOptions): void {
+    this.under.setSize(o.width, o.height);
+    this.bare = true;
+    super.paint({ ...o, target: this.under });
+    this.bare = false;
+  }
+  /** 蓋在畫好的圖上：整張混在一起，器材後面的線條、影子也看得到，而且只有一層 */
+  private lay(target: WebGLRenderTarget | null, much: number): void {
+    const { renderer } = this.view;
+    this.sheet.material.blendAlpha = much;
+    renderer.setRenderTarget(target);
+    renderer.render(this.veil, this.camera);
+    renderer.setRenderTarget(null);
+  }
+  private fixtures(): Tagged[] {
+    const t = this.things;
+    return t ? [t.still, ...t.rigid].flatMap((p) => p.meshes) : [];
+  }
+  /** 不在手上的器材畫多濃（1＝實心） */
+  private keptOf(s: Shot, look: Look): number {
+    if (s.ghost === 'off' || s.gear !== 'all' || !this.fixtures().length) return 1;
+    if (s.ghost === 'on') return FAINT;
+    const { take } = s.kit;
+    const key = JSON.stringify([look, s.mirror, s.kit.sex]);
+    if (this.hides?.key !== key || this.hides.take !== take)
+      this.hides = {
+        key,
+        take,
+        kept: MathUtils.lerp(1, FAINT, MathUtils.smoothstep(this.hidden(s, look), ...HIDES)),
+      };
+    return this.hides.kept;
+  }
+  /** 從這個角度，人有幾成的點被擋住 */
+  private hidden(s: Shot, look: Look): number {
+    const eye = eyeOf(look);
+    const ray = new Raycaster();
+    const list = this.fixtures();
+    let hit = 0;
+    let all = 0;
+    for (let i = 0; i < LOOKS; i++) {
+      const at: Shot = { ...s, phase: i / LOOKS, wrong: 0 };
+      const pose = poseOf(at);
+      this.syncGear(at, pose);
+      this.root.updateMatrixWorld(true);
+      for (const p of seenOf(shotMarks(at, pose))) {
+        const way = p.clone().sub(eye);
+        /* 坐著、靠著的地方本來就貼著，不算 */
+        ray.far = way.length() - 12;
+        ray.set(eye, way.normalize());
+        all++;
+        if (list.some((v) => ray.intersectObject(v, false).length)) hit++;
+      }
+    }
+    this.syncGear(s, this.pose!);
+    this.root.updateMatrixWorld(true);
+    return hit / all;
   }
 
   /* ---------- 擺好 ---------- */
@@ -269,6 +378,7 @@ export class GymStage extends PaintStage {
       ? (take.hands.length ? take.hands : [0]).map(() => held(take.prop!))
       : [];
     const rigid = take.rigid.map(held);
+    for (const v of [still, ...rigid].flatMap((p) => p.meshes)) v.userData.fixture = true;
     const partsGroup = new Group();
     this.root.add(partsGroup);
     const parts = take.parts.map((stick) => {
@@ -312,7 +422,7 @@ export class GymStage extends PaintStage {
     ];
   }
   protected override shows(v: Tagged): boolean {
-    return !v.userData.gone;
+    return !v.userData.gone && !(this.bare && v.userData.fixture);
   }
   protected override spots(): Dot[] {
     if (!this.shot) return [];
@@ -450,11 +560,27 @@ export class GymStage extends PaintStage {
     this.clearThings();
     if (this.body) this.drop([this.body.mesh], this.body.mesh);
     for (const t of this.photos.values()) t.dispose();
+    this.under.dispose();
+    this.sheet.geometry.dispose();
+    this.sheet.material.dispose();
     this.water.geometry.dispose();
     this.water.material.dispose();
     super.dispose();
   }
 }
+
+/** 看有沒有被擋住的點：手腳本來就抓著、踩著器材，不算 */
+const seenOf = (m: Marks): Vector3[] => [
+  m.nose,
+  m.neck,
+  ...(['L', 'R'] as const).flatMap((s) => [
+    m[`shoulder${s}`],
+    m[`elbow${s}`],
+    m[`shoulder${s}`].clone().lerp(m[`hip${s}`], 0.6),
+    m[`hip${s}`],
+    m[`knee${s}`],
+  ]),
+];
 
 /* ---------- 姿勢 ---------- */
 

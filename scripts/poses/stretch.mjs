@@ -303,19 +303,12 @@ export const STRETCHES = [
     en: 'Supine Figure Four',
     also: '梨狀肌 翹腳 臀部 坐骨',
     keys: (() => {
-      const R = { at: [-7, 46, 36], pole: [0, 1, -0.35], foot: 20 };
+      const R = { at: [-10, 59, 33], pole: [-0.05, 1, -0.78], foot: 20 };
       return hold(
         BACK,
         pose(LIE, {
           legR: R,
-          legL: {
-            at: [-9, 56, 12],
-            pole: [1, 0.35, -0.15],
-            foot: [
-              [-0.2, 0.9, 0.3],
-              [0, -0.3, 1],
-            ],
-          },
+          legL: { at: [-17, 47, -21], pole: [1, 0.12, -0.22], foot: 5 },
           armL: {
             on: 'thighR',
             off: [3, 3, 11],

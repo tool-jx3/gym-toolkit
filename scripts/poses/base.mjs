@@ -49,7 +49,7 @@ export const PRONE = pose(STAND, {
   sit: true,
   pelvis: [90],
   legs: { at: [9, 8, -87], foot: 63, floor: true },
-  arms: palm(24, 42),
+  arms: palm(26, 42, [-0.1, 0, 1]),
 });
 /** 四足跪姿 */
 export const FOURS = pose(STAND, {
@@ -66,8 +66,8 @@ export const KNEEL = pose(STAND, {
 });
 /** 盤腿 */
 export const CROSS = pose(SIT, {
-  legL: { at: [-15, 8, 24], foot: 35, out: 62, floor: true },
-  legR: { at: [13, 8, 33], foot: 35, out: 62, floor: true },
+  legL: { at: [-6, 5, 28], foot: 35, pole: [0.91, 0.22, 0.17], floor: true },
+  legR: { at: [17, 8, 40], foot: 35, pole: [-0.94, 0.31, 0.13], floor: true },
   arms: { on: 'kneeL', off: [-3, 4, 3], palm: DOWN },
 });
 /** 下犬 */
@@ -96,6 +96,7 @@ export const pray = (y, z) => ({
   f: [0, 1, 0.12],
   palm: [-1, 0, 0],
   pole: [1, -0.25, -0.1],
+  firm: true,
 });
 /** 準備 → 做到位停住 → 回去 */
 export const hold = (from, to, go = 1.8, stay = 5) => [

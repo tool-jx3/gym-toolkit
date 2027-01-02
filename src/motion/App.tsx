@@ -390,6 +390,7 @@ function LookTab() {
   const mirror = tool.use((d) => d.mirror);
   const lines = tool.use((d) => d.lines || d.shade === 'paper');
   const backdrop = tool.use((d) => d.backdrop);
+  const gear = tool.use((d) => d.gear);
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <Section title="人與器材" fixed>
@@ -416,6 +417,18 @@ function LookTab() {
             { value: 'none', label: '不畫' },
           ]}
         />
+        {gear === 'all' && (
+          <F.Seg<GymDoc['ghost']>
+            label="牆、椅子、機器"
+            hint="半透明時看得到後面的人。手上拿的、球與滾筒照常畫；深度圖一律畫成實心。"
+            {...F.on('ghost')}
+            options={[
+              { value: 'auto', label: '擋到人時半透明' },
+              { value: 'on', label: '一直半透明' },
+              { value: 'off', label: '實心' },
+            ]}
+          />
+        )}
         <Field label="左右相反" hint="單手、單腳的動作換另一邊。" layout="inline">
           <Toggle checked={mirror} onCheckedChange={setMirror} />
         </Field>

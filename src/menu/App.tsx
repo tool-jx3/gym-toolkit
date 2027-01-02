@@ -22,6 +22,8 @@ import { thumbUrl } from '@/motion/thumbs';
 import { type Thumbs, useThumbs } from '@/motion/useThumbs';
 import { dayName, tool as planTool, today } from '@/plan/model';
 import { GOALS, type Goal, KITS, type KitId } from '@/plan/program';
+import { byText } from '@/plan/reasons';
+import { patchView as patchPlan } from '@/plan/session';
 import { GOAL_LABEL, KIT_LABEL, S as PLAN } from '@/plan/strings';
 import { Button, IconButton, Notice, NumberInput, Section, useToast } from '@/ui';
 import { DocToolShell } from '@/ui/DocToolShell';
@@ -55,6 +57,7 @@ import {
   weekOf,
 } from './model';
 import { Player, SoundPick } from './Player';
+import { MENU_WHY } from './reasons';
 import { patchView, type TabId, useView } from './session';
 import { wakeSound } from './sound';
 import { KIND_LABEL, LEVEL_TEXT, PART_LABEL, READY, S } from './strings';
@@ -369,7 +372,33 @@ function PartSection({ part }: { part: Part }) {
     </Section>
   );
 }
+function WhySection() {
+  return (
+    <Section title="為什麼這樣排" defaultOpen={false} persistKey="gym-menu:why">
+      <dl className="m-0 flex flex-col gap-3 text-sm" data-testid="menu-why">
+        {MENU_WHY.map((r) => (
+          <div key={r.part}>
+            <dt className="font-bold">{PART_LABEL[r.part]}</dt>
+            <dd className="m-0">{r.why}</dd>
+            <dd className="m-0 text-xs text-muted">{byText(r.by)}</dd>
+          </div>
+        ))}
+      </dl>
+      <div>
+        <Button
+          onClick={() => {
+            patchPlan({ tab: 'why' });
+            openPart('gym-plan');
+          }}
+        >
+          看一週怎麼安排與依據的資料
+        </Button>
+      </div>
+    </Section>
+  );
+}
 function MenuTab() {
+  const lift = tool.use((d) => d.setup.kind === 'lift');
   const empty = tool.use((d) => !d.steps.length);
   return (
     <div className="flex min-w-0 flex-col gap-4">
@@ -378,6 +407,7 @@ function MenuTab() {
       {PARTS.map((p) => (
         <PartSection key={p} part={p} />
       ))}
+      {lift && !empty && <WhySection />}
       {empty && <Notice>菜單上沒有動作。按「換一批動作」重排，或去「動作」挑。</Notice>}
     </div>
   );

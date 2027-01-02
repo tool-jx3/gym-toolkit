@@ -18,6 +18,7 @@ import {
   today,
 } from '@/plan/model';
 import {
+  BIG,
   doseText,
   GOALS,
   KITS,
@@ -31,6 +32,7 @@ import {
   slotOf,
   swapFor,
 } from '@/plan/program';
+import { byText, LEAST, reasonsOf, SOURCE_IDS, SOURCES, weekOf } from '@/plan/reasons';
 import {
   forReps,
   LEVELS,
@@ -336,5 +338,58 @@ describe('CSV', () => {
       ['a "b"', 'c'],
       ['x\ny', 'z'],
     ]);
+  });
+});
+
+describe('為什麼這樣排', () => {
+  let n = 0;
+  const all = GOALS.flatMap((goal) =>
+    KITS.flatMap((kit) =>
+      Array.from({ length: MAX_DAYS - MIN_DAYS + 1 }, (_, i) => {
+        const days = MIN_DAYS + i;
+        const plan = makePlan({ days, kit, goal, turn: 0 }, [], () => `w${n++}`);
+        return { what: `${days} ${kit} ${goal}`, kit, days, goal, plan };
+      }),
+    ),
+  );
+  it('說明寫的做得到：每種設定每個大肌群一週兩天以上、4 組以上，第一個是大動作', () => {
+    expect(all).toHaveLength(36);
+    for (const d of all) {
+      for (const w of weekOf(d)) {
+        expect(w.days, `${d.what} ${w.name}`).toBeGreaterThanOrEqual(2);
+        expect(w.sets, `${d.what} ${w.name}`).toBeGreaterThanOrEqual(LEAST);
+      }
+      for (const day of d.plan) {
+        const big = day.items.map((x) => BIG.includes(slotOf(clipOf(x.clip)!)));
+        expect(big[0], `${d.what} ${day.name}`).toBe(true);
+      }
+    }
+  });
+  it('36 種設定都寫得出來：有依據、沒有網址、沒有空的、依據都列得出來', () => {
+    const used = new Set<string>();
+    for (const d of all) {
+      const list = reasonsOf(d);
+      expect(new Set(list.map((r) => r.id)).size).toBe(list.length);
+      for (const r of list) {
+        const text = [r.title, r.now, ...r.why, byText(r.by)].join('\n');
+        expect(text, `${d.what} ${r.id}`).not.toMatch(/undefined|NaN|https?:|www\.|NHS/);
+        expect(r.now.length * r.why.length * r.by.length, `${d.what} ${r.id}`).toBeGreaterThan(0);
+        for (const id of r.by) used.add(id);
+      }
+    }
+    expect([...used].sort()).toEqual([...SOURCE_IDS].sort());
+    for (const id of SOURCE_IDS) expect(SOURCES[id].full).not.toMatch(/https?:/);
+  });
+  it('照現在的表說：目標、徒手、有氧、拿掉之後', () => {
+    const at = (d: (typeof all)[number], id: string) => reasonsOf(d).find((r) => r.id === id)!;
+    const get = (what: string) => all.find((d) => d.what === what)!;
+    expect(at(get('3 gym strength'), 'reps').now).toContain('4～6 下');
+    expect(at(get('3 none strength'), 'reps').now).toContain('做到快做不動');
+    expect(at(get('3 gym fit'), 'cardio').now).toContain('3 天');
+    expect(at(get('3 gym muscle'), 'cardio').now).toContain('另外安排');
+    const empty = get('3 gym muscle');
+    const none = { ...empty, plan: empty.plan.map((p) => ({ ...p, items: [] })) };
+    expect(at(none, 'sets').now).toContain('不到 4 組');
+    expect(at(none, 'pick').now).toContain('沒有動作');
   });
 });

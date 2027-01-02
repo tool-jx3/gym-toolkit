@@ -1,6 +1,6 @@
 /**
  * 排一週的訓練表（規格 3.1、3.2）：每天練哪幾種動作、用現有的器材挑哪一個、做幾組幾下。
- * 分法、挑的動作與份量是本站自己排的；份量照一般的建議（練肌肉 6～12 下、練力量 6 下以內、練耐力 12 下以上）。純計算。
+ * 分法、挑的動作與份量是本站自己排的，為什麼這樣排、照哪些研究與指引在 reasons.ts。純計算。
  */
 import { type Clip, clipOf, MUSCLES, TOOLS, trains } from '@/motion/catalog';
 import { isHold, isTimed, oneSide } from '@/motion/howto';
@@ -145,11 +145,11 @@ export const SLOT_LABEL: Record<Slot, string> = {
   cardio: '有氧',
 };
 
-/** 一週怎麼分：天數少就每天練全身，天數多才分開 */
+/** 一週怎麼分：天數少就每天練全身，天數多才分開。大動作排前面；每種設定都要一週兩天以上、4 組以上（單元測試會檢查） */
 export const SPLITS: Readonly<Record<number, readonly (readonly [string, readonly Slot[]])[]>> = {
   2: [
     ['全身 A', ['squat', 'chest', 'row', 'glute', 'side', 'core']],
-    ['全身 B', ['hinge', 'press', 'pull', 'lunge', 'chest2', 'waist']],
+    ['全身 B', ['hinge', 'press', 'pull', 'lunge', 'chest2', 'biceps', 'waist']],
   ],
   3: [
     ['全身 A', ['squat', 'chest', 'row', 'side', 'triceps', 'core']],
@@ -160,7 +160,7 @@ export const SPLITS: Readonly<Record<number, readonly (readonly [string, readonl
     ['上半身 A', ['chest', 'row', 'press', 'pull', 'biceps', 'triceps']],
     ['下半身 A', ['squat', 'hinge', 'quad', 'calf', 'core']],
     ['上半身 B', ['pull', 'chest', 'row', 'side', 'rear', 'triceps']],
-    ['下半身 B', ['lunge', 'glute', 'hinge', 'calf', 'waist']],
+    ['下半身 B', ['lunge', 'hinge', 'glute', 'calf', 'waist']],
   ],
   5: [
     ['推', ['chest', 'press', 'chest2', 'side', 'triceps']],
@@ -294,7 +294,7 @@ export function swapFor(clip: string, kit: KitId, today: readonly string[]): str
 /* ---------- 份量 ---------- */
 
 /** 用到好幾個關節的大動作：可以用重的，休息久一點 */
-const BIG: readonly Slot[] = ['squat', 'hinge', 'chest', 'press', 'row', 'pull', 'lunge'];
+export const BIG: readonly Slot[] = ['squat', 'hinge', 'chest', 'press', 'row', 'pull', 'lunge'];
 /** 重量可以一點一點加的：槓鈴、啞鈴、壺鈴、滑輪、機器 */
 const WEIGHTS = ['槓鈴', '啞鈴', '壺鈴', '滑輪', '機器'];
 export const loaded = (c: Clip): boolean => c.tools.some((i) => WEIGHTS.includes(TOOLS[i]!));
@@ -339,7 +339,7 @@ export const REST: Record<Goal, string> = {
 /* ---------- 一週練到幾次 ---------- */
 
 /** 主要的大肌群：背用背闊肌或上背算一塊 */
-const GROUPS: readonly (readonly [name: string, muscles: readonly string[]])[] = [
+export const GROUPS: readonly (readonly [name: string, muscles: readonly string[]])[] = [
   ['大腿前側', ['股四頭肌']],
   ['大腿後側', ['大腿後側']],
   ['臀', ['臀肌']],

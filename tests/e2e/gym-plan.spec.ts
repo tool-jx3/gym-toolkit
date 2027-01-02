@@ -36,6 +36,24 @@ test('排一週：天數、器材、目標、換一個、拿掉、復原、改�
   expect(errors).toEqual([]);
 });
 
+test('為什麼這樣排：跟著設定改、有依據、沒有連結', async ({ page }) => {
+  const errors = await openTool(page, ID);
+  await radio(page, '4 天');
+  await page.getByRole('button', { name: '為什麼這樣排' }).click();
+  const why = page.getByTestId('plan-why');
+  await expect(why).toContainText('你選一週 4 天：上半身兩天、下半身兩天');
+  await expect(page.getByTestId('plan-sets').getByRole('listitem')).toHaveCount(9);
+  await why.getByRole('button', { name: '依據的資料' }).click();
+  await expect(page.getByTestId('plan-sources').getByRole('listitem')).toHaveCount(14);
+  await expect(why.getByRole('link')).toHaveCount(0);
+  await noSideScroll(page);
+  await tab(page, '訓練表');
+  await radio(page, '2 天');
+  await tab(page, '為什麼');
+  await expect(why).toContainText('你選一週 2 天：兩天都練全身');
+  expect(errors).toEqual([]);
+});
+
 test('啞鈴重量：照體重、經驗、單位換', async ({ page }) => {
   const errors = await openTool(page, ID);
   await tab(page, '拿多重');

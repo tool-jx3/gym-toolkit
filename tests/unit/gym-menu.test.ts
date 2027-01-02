@@ -36,7 +36,7 @@ import { back, beatsOf, jump, leftOf, next, startRun, tick, waits } from '@/menu
 import { READY } from '@/menu/strings';
 import { clipOf } from '@/motion/catalog';
 import { initialDoc as planDoc } from '@/plan/model';
-import { GOALS, KITS } from '@/plan/program';
+import { BIG, GOALS, KITS, slotOf } from '@/plan/program';
 
 let n = 0;
 const id = () => `t${n++}`;
@@ -120,6 +120,18 @@ describe('排', () => {
       }
     const bare = makeMenu(setup({ warm: false, cool: false }), [], id);
     expect(bare.every((s) => s.part === 'main')).toBe(true);
+  });
+  it('重訓的大動作在前、小動作在後、有氧最後；自己加的留在最前面', () => {
+    for (const focus of FOCUS.lift.filter((f) => 'slots' in f))
+      for (const goal of GOALS)
+        for (const minutes of [15, 30, 60]) {
+          const list = makeMenu(setup({ focus: focus.id, goal, minutes }), [], id);
+          const order = list
+            .filter((s) => s.part === 'main')
+            .map((s) => slotOf(clipOf(s.clip)!))
+            .map((slot) => (slot === 'cardio' ? 3 : BIG.includes(slot) ? 1 : 2));
+          expect(order, `${focus.id} ${goal} ${minutes}`).toEqual([...order].sort());
+        }
   });
   it('瑜珈最後是攤屍式；只要入門就沒有難的', () => {
     const list = makeMenu(setup({ kind: 'yoga', minutes: 20 }), [], id);

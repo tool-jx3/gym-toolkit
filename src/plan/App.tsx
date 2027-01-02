@@ -1,5 +1,6 @@
 /** 訓練表與紀錄：排一週的訓練、該拿多重的啞鈴、記下每一組與進步的圖。規格：docs/plan.md */
 import {
+  CircleHelp,
   ClipboardCopy,
   Dices,
   FileDown,
@@ -71,6 +72,7 @@ import {
   oftenOf,
   REST,
 } from './program';
+import { byText, LIMITS, reasonsOf, SOURCE_IDS, SOURCES, weekOf } from './reasons';
 import { patchView, type TabId, useView } from './session';
 import { GOAL_LABEL, KIT_LABEL, LEVEL_LABEL, S } from './strings';
 import {
@@ -238,6 +240,9 @@ function PlanTab() {
           >
             去「動作」挑
           </Button>
+          <Button icon={<CircleHelp />} onClick={() => patchView({ tab: 'why' })}>
+            為什麼這樣排
+          </Button>
         </div>
       </Section>
       {plan.map((day, i) => (
@@ -286,6 +291,62 @@ function PlanTab() {
             : '每個大肌群一週都練到兩次以上。'}
         </p>
         <p className="m-0 text-sm text-muted">{REST[goal]}</p>
+      </Section>
+    </div>
+  );
+}
+
+/* ---------- 為什麼這樣排 ---------- */
+
+function WhyTab() {
+  const days = tool.use((d) => d.days);
+  const goal = tool.use((d) => d.goal);
+  const plan = tool.use((d) => d.plan);
+  const like = { days, goal, plan };
+  return (
+    <div className="flex min-w-0 flex-col gap-4" data-testid="plan-why">
+      <p className="m-0 text-sm">
+        照你現在的訓練表寫的：一週 {days} 天、{GOAL_LABEL[goal]}。改了表，這裡也會跟著改。
+      </p>
+      {reasonsOf(like).map((r) => (
+        <Section key={r.id} title={r.title} persistKey={`gym-plan:why-${r.id}`}>
+          <p className="m-0 text-sm font-bold">{r.now}</p>
+          {r.id === 'sets' && (
+            <ul
+              className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-1 p-0 text-sm"
+              data-testid="plan-sets"
+            >
+              {weekOf(like).map((w) => (
+                <li key={w.name} className="flex justify-between gap-2">
+                  <span>{w.name}</span>
+                  <span className="tabular-nums text-muted">大約 {w.sets} 組</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <ul className="m-0 flex list-disc flex-col gap-1.5 pl-5 text-sm">
+            {r.why.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+          <p className="m-0 text-xs text-muted">{byText(r.by)}</p>
+        </Section>
+      ))}
+      <Notice>{LIMITS}</Notice>
+      <Section title="依據的資料" defaultOpen={false} persistKey="gym-plan:why-sources">
+        <p className="m-0 text-sm">
+          讀過這些可以引用的研究、課本與指引後，用自己的話整理成上面的說明。作者沒有看過，也不代表他們推薦。
+        </p>
+        <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm" data-testid="plan-sources">
+          {SOURCE_IDS.map((id) => (
+            <li key={id} className="min-w-0 break-words">
+              <span className="font-bold">{SOURCES[id].short}</span>
+              <span className="text-muted">
+                ：{SOURCES[id].full}。授權：{SOURCES[id].license}
+              </span>
+            </li>
+          ))}
+        </ul>
       </Section>
     </div>
   );
@@ -836,6 +897,7 @@ export function App() {
       onView={(v) => patchView({ view: v as typeof view })}
       tabs={[
         { value: 'plan', label: '訓練表', content: <PlanTab /> },
+        { value: 'why', label: '為什麼', content: <WhyTab /> },
         { value: 'weight', label: '拿多重', content: <WeightTab /> },
         { value: 'log', label: '紀錄', content: <LogTab /> },
       ]}

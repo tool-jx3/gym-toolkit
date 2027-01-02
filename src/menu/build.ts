@@ -5,7 +5,16 @@
 import { CLIPS, type Clip, clipOf, MUSCLES, trains } from '@/motion/catalog';
 import { isHold, isTimed, needsOf, oneSide } from '@/motion/howto';
 import { amountOf, STRETCH, WARM } from '@/motion/routine';
-import { doseOf, type Goal, type KitId, loaded, POOLS, type Slot } from '@/plan/program';
+import {
+  BIG,
+  doseOf,
+  type Goal,
+  type KitId,
+  loaded,
+  POOLS,
+  type Slot,
+  slotOf,
+} from '@/plan/program';
 
 export const KINDS = ['lift', 'yoga', 'pilates', 'stretch', 'gentle', 'massage'] as const;
 export type Kind = (typeof KINDS)[number];
@@ -703,6 +712,12 @@ export function makeMenu(setup: Setup, picks: readonly Step[], newId: () => stri
         if (main.length >= 2 && totalOf(main) + secondsOf(s) > room * 1.06) continue;
         main.push(s);
       }
+    /* 先排進來的是重要的；做的時候大動作在前、小動作在後、有氧最後，自己加的留在最前面 */
+    const late = (s: Step) => {
+      const slot = slotOf(clipOf(s.clip)!);
+      return s.pick ? 0 : slot === 'cardio' ? 3 : BIG.includes(slot) ? 1 : 2;
+    };
+    main.sort((a, b) => late(a) - late(b));
   } else {
     /* 重要的先放進來，最後照原本的順序排 */
     const wanted = focus.flow

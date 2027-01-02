@@ -11,6 +11,7 @@
 | 溫和活動的做法與份量、什麼時候要看醫生 | Contains public sector information licensed under the Open Government Licence v3.0. | OGL v3.0，改寫、翻譯 |
 | 瑜珈的停留時間、哪些情況先不要做 | Ministry of AYUSH《Common Yoga Protocol》 | GODL-India，改寫、翻譯 |
 | 腰的動作、訓練的份量 | VA/DoD《Managing Low Back Pain》（2022）、HHS《Physical Activity Guidelines for Americans》第 2 版（2018） | 美國政府的作品 |
+| 課表為什麼這樣排的說明 | UGA PEDB Program《Weight Training》與 12 篇研究整理，作者、名稱、DOI 列在「為什麼」分頁與 `src/plan/reasons.ts`，用自己的話改寫 | CC BY 4.0 |
 | 從鏡頭找出人的關節（`src/camera/model/` 的模型與 `@mediapipe/tasks-vision`） | [MediaPipe](https://github.com/google-ai-edge/mediapipe) 的 Pose Landmarker lite | Apache-2.0 © Google |
 | 程式、中文名稱、做法文字、課表、縮圖                   | 本專案                                                                         | MIT © 2026 tool-jx3            |
 

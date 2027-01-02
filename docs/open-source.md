@@ -34,6 +34,18 @@
 | [Snouzy/workout-cool](https://github.com/Snouzy/workout-cool)（8.8k★） | MIT | 依器材與肌肉排課；動作影片的授權沒有寫，不要用 |
 | [Vincenius/workout-lol](https://github.com/Vincenius/workout-lol)（1.6k★） | MIT | 依器材與肌肉排課；動作影片的授權沒有寫，不要用 |
 
+### 復健、按摩放鬆、穴位（2027-01-02 找的，都還沒加進來）
+
+| 專案 | 授權 | 有什麼 | 注意 |
+|---|---|---|---|
+| [aicuc/trigger-point-atlas](https://github.com/aicuc/trigger-point-atlas)（2★） | MIT | 44 個容易緊繃的點：在哪裡、會痛到哪裡、用網球或花生球放鬆 60 秒的做法、哪些情況不可以按，中英文 | 身體模型的來源沒有寫，不要用；內容依據一本醫學教科書，沒有寫誰審過 |
+| [HUANGCHIHHUNGLeo/RehabMate](https://github.com/HUANGCHIHHUNGLeo/RehabMate)（10★） | 程式 MIT，模型 CC BY 4.0（CharacterZone） | 在立體身體上標哪裡痛、哪種痛，約 40 組肌肉 | 只記錄，不判斷原因 |
+| [xiaolu-liu73/rehab-exercise-intervention-workbench](https://github.com/xiaolu-liu73/rehab-exercise-intervention-workbench)（4★） | MIT | 下背痛、膝關節炎、肩旋轉肌、跟腱、腳踝扭傷等運動處方，每項標臨床指引的出處，25 組以上動作圖（簡體中文） | 給專業人員用的；動作圖的來源沒有寫，不要用 |
+| [CDC 的起立坐下運動單張](https://stacks.cdc.gov/view/cdc/59195) | 公有領域 | 從椅子站起來、坐下的練習，英文與西班牙文 | 只有一個動作 |
+| [Elwyn921/Acu361](https://github.com/Elwyn921/Acu361)（69★） | 資料 CC BY-SA 4.0，程式 MIT | 361 個穴位的立體位置，照 WHO 2008 的標準 | 改過的資料要用同樣的授權放出來，不能混進 MIT 的部分；位置對的是另一個身體 |
+| [aicuc/3d-acupoint-atlas](https://github.com/aicuc/3d-acupoint-atlas)（45★） | MIT | 363 個穴位，152 個有立體位置 | 取穴文字出自《人紀》，權利不清楚，不要用 |
+| [JICio/tcm-3d](https://github.com/JICio/tcm-3d)（24★） | 程式 MIT，身體 CC BY 4.0 | 362 個穴位，按壓、刮痧、拔罐的示範 | 自己寫明沒有經過專業審查 |
+
 ## 只能參考
 
 授權是 AGPL-3.0。把程式搬進來，這個 repo 就要跟著改成 AGPL，所以只看功能。
@@ -50,3 +62,5 @@
 ## 找過但沒有的
 
 - **瑜珈、皮拉提斯的動作說明或立體動作**：2027-01-01 沒有找到標了開放授權的。Yoga_Poses-Dataset 沒有寫授權；Roboflow 上的是照片；Posecode 是雙授權；mannequin.js 是 GPL。所以自己擺姿勢、自己寫說明（[motion.md](motion.md) 3.13）。
+- **按摩、滾筒的動作資料**：2027-01-02 沒有找到標了開放授權的滾筒動作庫，只有上面 trigger-point-atlas 的文字。
+- **復健動作的動作捕捉**：REHAB24-6 只准學術、非商業研究用；KIMORE 沒有查到授權。UI-PRMD 查到是公有領域（PDDL），但官方頁面 2027-01-02 打不開，沒有確認到原文。

@@ -56,17 +56,21 @@ async function open(page: Page): Promise<string[]> {
   await ready(page);
   return errors;
 }
-async function save(page: Page, name: string): Promise<{ name: string; bytes: Buffer }> {
+async function save(
+  page: Page,
+  name: string,
+  wait = 60_000,
+): Promise<{ name: string; bytes: Buffer }> {
   await button(page, name).last().click();
   const link = page.getByTestId('export-result').getByRole('link', { name: '下載' });
-  await expect(link).toBeVisible({ timeout: 60_000 });
+  await expect(link).toBeVisible({ timeout: wait });
   const d = await download(page, () => link.click());
   return { name: d.suggestedFilename(), bytes: await bytesOf(d) };
 }
 
 test('找動作、篩選、播放、停在一格', async ({ page }) => {
   const errors = await open(page);
-  await expect(page.getByTestId('gym-count')).toHaveText('一共 761 個動作。');
+  await expect(page.getByTestId('gym-count')).toHaveText('一共 795 個動作。');
   await page.getByRole('switch', { name: '換動作時馬上播放' }).click();
   /* 第一個「全部」是什麼時候做，第二個是分類 */
   await page.getByRole('radio', { name: '全部', exact: true }).nth(1).click();
@@ -102,7 +106,7 @@ test('找動作、篩選、播放、停在一格', async ({ page }) => {
     await on(page, (c) => c.clips.find((v) => v.id === c.doc().clip)?.tools.map((i) => c.tools[i])),
   ).toContain('啞鈴');
   await button(page, '清掉篩選').click();
-  await expect(page.getByTestId('gym-count')).toHaveText('一共 761 個動作。');
+  await expect(page.getByTestId('gym-count')).toHaveText('一共 795 個動作。');
   expect(errors).toEqual([]);
 });
 
@@ -224,6 +228,8 @@ test('匯出：透明的圖、排成一張、會動的 GLB、BVH、提示詞', a
 });
 
 test('會動的圖：正確與錯誤並排的 GIF', async ({ page }) => {
+  /* GitHub 的機器沒有顯示卡，忙的時候光是畫就要一分多鐘 */
+  test.setTimeout(240_000);
   const errors = await open(page);
   await tab(page, '做法與錯誤');
   await chip(page, '常見的錯誤', '膝蓋往內夾').click();
@@ -238,7 +244,7 @@ test('會動的圖：正確與錯誤並排的 GIF', async ({ page }) => {
     }),
   );
   await page.getByRole('radio', { name: 'GIF', exact: true }).click();
-  const gif = await save(page, '匯出 GIF');
+  const gif = await save(page, '匯出 GIF', 180_000);
   expect(gif.name).toBe('槓鈴深蹲_膝蓋往內夾_正確與錯誤.gif');
   expect(gif.bytes.subarray(0, 6).toString()).toBe('GIF89a');
   expect(gif.bytes.readUInt16LE(6)).toBe(gif.bytes.readUInt16LE(8) * 2);
@@ -268,13 +274,13 @@ test('點肌肉列出動作、暖身與伸展、做法、腿的粗細', async ({
   await expect(page.getByRole('combobox', { name: '練哪裡' })).toContainText(name);
   await expect(page.getByTestId('gym-count')).toHaveText(/^符合的有 \d+ 個動作。$/);
   await button(page, '列出全部').click();
-  await expect(page.getByTestId('gym-count')).toHaveText('一共 761 個動作。');
+  await expect(page.getByTestId('gym-count')).toHaveText('一共 795 個動作。');
 
   await page.getByRole('radio', { name: '收操伸展' }).click();
   await expect(page.getByTestId('gym-count')).toHaveText(/^符合的有 \d\d 個動作。$/);
   await page.getByRole('button', { name: /^靠牆開肩伸展/ }).click();
   await expect.poll(async () => (await doc(page)).clip).toContain('standing-wall');
-  await expect(page.getByTestId('gym-amount')).toHaveText('30 秒。');
+  await expect(page.getByTestId('gym-amount')).toHaveText('20～30 秒。');
   await tab(page, '做法與錯誤');
   await expect(page.getByTestId('gym-steps').getByRole('listitem')).toHaveCount(4);
   await page.getByRole('radio', { name: '詳細' }).click();
@@ -348,5 +354,26 @@ test('兩個動作並排：換一個、左右對調、回到原本的畫面', as
   await expect(b).toHaveAttribute('data-clip', 'barbell-squat');
   await page.getByRole('tab', { name: '做法與錯誤', exact: true }).click();
   await expect(page.getByTestId('gym-canvas')).toHaveAttribute('data-state', 'ready');
+  expect(errors).toEqual([]);
+});
+
+test('哪裡緊：點身體、看怎麼按、排成菜單', async ({ page }) => {
+  const errors = await openTool(page, ID);
+  await page.getByRole('tab', { name: '哪裡緊' }).click();
+  await page.getByRole('button', { name: '小腿肚', exact: true }).first().click();
+  await expect(page.getByTestId('relief-card')).toContainText('要看醫生');
+  await page.getByTestId('relief-card').getByRole('button', { name: '排成菜單跟著做' }).click();
+  await expect(page.getByTestId('menu-main')).toContainText('小腿');
+  expect(errors).toEqual([]);
+});
+
+test('瑜珈的注意事項：做法裡寫著先不要做的情況與出處', async ({ page }) => {
+  const errors = await open(page);
+  await page.getByRole('radio', { name: '全部', exact: true }).nth(1).click();
+  await page.getByRole('searchbox', { name: '找動作' }).fill('樹式');
+  await page.getByRole('button', { name: /^樹式/ }).first().click();
+  await page.getByRole('tab', { name: '做法與錯誤' }).click();
+  await expect(page.getByText(/先不要做.*會頭暈/)).toBeVisible();
+  await expect(page.getByText(/Common Yoga Protocol/)).toBeVisible();
   expect(errors).toEqual([]);
 });

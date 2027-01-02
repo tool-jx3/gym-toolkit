@@ -23,6 +23,8 @@ const SETS = {
   mobility: ['q_mobility', 'relax'],
   yoga: ['yoga', 'flow'],
   pilates: ['pilates'],
+  gentle: ['gentle'],
+  massage: ['massage'],
   cardio: ['r_cardio'],
 } as const;
 export type GroupId = keyof typeof SETS;
@@ -46,6 +48,8 @@ export const GROUP_LABEL: Record<GroupId, string> = {
   mobility: '伸展與活動度',
   yoga: '瑜珈',
   pilates: '皮拉提斯',
+  gentle: '溫和活動',
+  massage: '按摩放鬆',
   cardio: '有氧與運動',
 };
 const groupOf = new Map<string, GroupId>(
@@ -211,6 +215,8 @@ const GROUP_ALSO: Partial<Record<GroupId, string>> = {
   mobility: '拉筋 暖身',
   yoga: '瑜伽 yoga 伸展',
   pilates: '普拉提 彼拉提斯 pilates 核心訓練',
+  gentle: '物理治療 復健 長輩 年長 老人 居家 安全',
+  massage: '放鬆 舒緩 按壓 筋膜 激痛點 痠痛',
 };
 const words = new Map(
   CLIPS.map((c) => {

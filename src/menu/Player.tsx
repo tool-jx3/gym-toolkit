@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CameraCount } from '@/camera/CameraCount';
+import { careOf } from '@/motion/care';
 import { type Clip, clipOf, ownOf } from '@/motion/catalog';
 import { isHold, needsOf, stepsOf } from '@/motion/howto';
 import { Mannequin } from '@/motion/Mannequin';
@@ -372,6 +373,7 @@ export function Player() {
                 容易做錯：{c.mistakes.map((m) => m.name).join('、')}。
               </p>
             )}
+            {careOf(c) && <p className="m-0 text-sm text-warning">{careOf(c)}</p>}
           </Section>
           {after && (
             <p className="m-0 flex items-center gap-3 text-sm">

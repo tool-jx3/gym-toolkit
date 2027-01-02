@@ -1,4 +1,4 @@
-/** 伸展：練完或睡前拉筋。姿勢、說明與份量都是本站照一般常見的做法寫的 */
+/** 伸展：練完或睡前拉筋。姿勢與說明是本站寫的；停幾秒照公開的衛教資料（練完停 15～20 秒）再放寬一點 */
 import { CROSS, DOWN, hold, LIE, palm, pose, SIT, STAND, sole, UP } from './base.mjs';
 
 const SIDE = [1, 0.22, 0.4];
@@ -12,10 +12,10 @@ const relax = (o) => ({
   hold: true,
   needs: [],
   fits: ['stretch'],
-  dose: '30 秒',
+  dose: '20～30 秒',
   ...o,
 });
-const EACH = '每邊 30 秒';
+const EACH = '每邊 20～30 秒';
 const REST = { at: [9, 8.5, 34], foot: 'flat', toe: [0, 1] };
 const FLOORARMS = { dir: [0.45, -0.1, 1], bend: 6, palm: DOWN, floor: true, pole: [1, -0.5, -0.4] };
 const BACK = pose(LIE, { legs: REST, arms: FLOORARMS });

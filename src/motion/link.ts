@@ -22,6 +22,16 @@ export async function addToMenu(clip: string): Promise<string | null> {
   });
   return part && PART_LABEL[part];
 }
+/** 把一個地方的按摩與伸展排成一份新的菜單，打開「菜單」 */
+export async function menuOf(title: string, clips: readonly string[]): Promise<void> {
+  const [{ takeList, tool }, { patchView }] = await Promise.all([
+    import('@/menu/model'),
+    import('@/menu/session'),
+  ]);
+  tool.edit((d) => takeList(d, title, clips));
+  patchView({ tab: 'menu' });
+  openPart('gym-menu');
+}
 /** 打開「紀錄」，選好這個動作 */
 export async function logSet(clip: string): Promise<void> {
   const { patchView } = await import('@/plan/session');

@@ -164,6 +164,17 @@ function SetupSection() {
               })(d)
             }
           />
+          <F.Switch
+            label="收操加按摩"
+            hint="照練到的地方加一、兩個。有的要用網球或滾筒。"
+            get={(d) => d.setup.soft}
+            set={(d, v) =>
+              set((x) => {
+                x.setup.soft = v;
+                if (v) x.setup.cool = true;
+              })(d)
+            }
+          />
         </>
       )}
       <div className="flex flex-wrap gap-2">
@@ -558,6 +569,7 @@ export function App() {
       <DocToolShell tool={tool} usage={S.usage} settings={null} preview={null} body={<Player />} />
     );
   const names = trained(d.steps);
+  const { kind } = d.setup;
   return (
     <PictureToolShell
       tool={tool}
@@ -594,7 +606,7 @@ export function App() {
           <SoundPick sound={d.sound} />
         </div>
       }
-      below={`${names.length ? `主要練到：${names.join('、')}。` : ''}${PLAN.care}`}
+      below={`${names.length ? `${kind === 'massage' ? '按到' : '主要練到'}：${names.join('、')}。` : ''}${PLAN.care}`}
       stage={{ maxViewportHeight: 'min(78dvh, 980px)', sharp: true }}
     />
   );

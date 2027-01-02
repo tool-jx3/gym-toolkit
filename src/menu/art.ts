@@ -127,7 +127,9 @@ export function menuText(d: Pick<MenuDoc, 'title' | 'setup' | 'steps' | 'how'>):
   const names = trained(d.steps);
   return [
     `${titleOf(d)}（${KIND_LABEL[d.setup.kind]}・大約 ${minutesOf(d.steps)} 分鐘）${
-      names.length ? `\n主要練到：${names.join('、')}` : ''
+      names.length
+        ? `\n${d.setup.kind === 'massage' ? '按到' : '主要練到'}：${names.join('、')}`
+        : ''
     }`,
     ...PARTS.flatMap((p) => {
       const list = d.steps.filter((s) => s.part === p);

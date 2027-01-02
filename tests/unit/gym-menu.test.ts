@@ -27,6 +27,7 @@ import {
   normalize,
   open,
   rebuild,
+  takeList,
   takeReady,
   titleOf,
   weekOf,
@@ -48,11 +49,41 @@ const setup = (v: Partial<Setup> = {}): Setup => ({
   level: 1,
   warm: true,
   cool: true,
+  soft: false,
   turn: 0,
   ...v,
 });
 const names = (list: readonly Step[]) => list.map((s) => s.clip);
 
+describe('按摩', () => {
+  it('哪裡緊排過來的：照順序，不認得的拿掉，重排還在', () => {
+    const d = initialDoc();
+    takeList(d, '小腿緊', [
+      'massage-calf-roller',
+      'nope',
+      'calf-stretch-nope',
+      'massage-calf-hand',
+    ]);
+    expect(d.steps.map((s) => s.clip)).toEqual(['massage-calf-roller', 'massage-calf-hand']);
+    expect(d.title).toBe('小腿緊');
+    expect(menuText(d)).toContain('按到：');
+    rebuild(d);
+    expect(d.steps.map((s) => s.clip)).toEqual(
+      expect.arrayContaining(['massage-calf-roller', 'massage-calf-hand']),
+    );
+  });
+  it('收操加按摩：多兩個按摩，不算練到', () => {
+    const d = initialDoc();
+    const rubbed = () => d.steps.filter((s) => s.clip.startsWith('massage-'));
+    d.setup = { ...d.setup, kind: 'lift', focus: 'full', soft: false };
+    rebuild(d);
+    expect(rubbed()).toEqual([]);
+    d.setup.soft = true;
+    rebuild(d);
+    expect(rubbed().length).toBeGreaterThan(0);
+    expect(rubbed().every((s) => s.part === 'cool')).toBe(true);
+  });
+});
 describe('排', () => {
   it('現成的順序裡每個動作都找得到', () => {
     for (const k of KINDS)

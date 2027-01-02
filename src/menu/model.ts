@@ -72,6 +72,7 @@ const SETUP: Setup = {
   level: 1,
   warm: true,
   cool: true,
+  soft: false,
   turn: 0,
 };
 export const initialDoc = (): MenuDoc => ({
@@ -97,6 +98,7 @@ function tidySetup(raw: unknown): Setup {
     level: asInt(r.level, SETUP.level, 0, LEVELS.length - 1),
     warm: asBool(r.warm, true),
     cool: asBool(r.cool, true),
+    soft: asBool(r.soft, false),
     turn: asInt(r.turn, 0, 0, 999),
   };
 }
@@ -191,6 +193,14 @@ export function takeReady(d: MenuDoc, title: string, setup: Partial<Setup>): voi
   d.setup = { ...SETUP, kit: d.setup.kit, goal: d.setup.goal, ...setup };
   d.steps = makeMenu(d.setup, [], uid);
 }
+/** 換成指定的這幾個動作（「哪裡緊」送過來的） */
+export function takeList(d: MenuDoc, title: string, clips: readonly string[]): void {
+  d.title = title;
+  d.setup = { ...d.setup, kind: 'massage', focus: 'full' };
+  d.steps = clips.flatMap((clip) =>
+    clipOf(clip) ? [{ ...stepFor(clip, 'main', d.setup.goal, 'massage', uid), pick: true }] : [],
+  );
+}
 /** 加一個動作，傳回放在哪一段；滿了是 null */
 export function addStep(d: MenuDoc, clip: string): Part | null {
   const c = clipOf(clip);
@@ -203,7 +213,11 @@ export function addStep(d: MenuDoc, clip: string): Part | null {
   if (d.steps.length >= MAX_STEPS) return null;
   /* 重訓的菜單裡，伸展放到收操 */
   const part: Part =
-    d.setup.kind !== 'lift' || suits(c, 'train') ? 'main' : suits(c, 'stretch') ? 'cool' : 'warm';
+    d.setup.kind !== 'lift' || suits(c, 'train')
+      ? 'main'
+      : suits(c, 'stretch') || c.group === 'massage'
+        ? 'cool'
+        : 'warm';
   const step = { ...stepFor(clip, part, d.setup.goal, d.setup.kind, uid), pick: true };
   d.steps = byPart([...d.steps, step]);
   return part;

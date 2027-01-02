@@ -7,7 +7,7 @@ import { TOOL_ID } from './model';
 import type { Phase } from './routine';
 import type { GymStage } from './stage';
 
-export type TabId = 'clips' | 'study' | 'compare' | 'look' | 'output';
+export type TabId = 'clips' | 'relief' | 'study' | 'compare' | 'look' | 'output';
 /** best＝這個動作最清楚的角度、guide＝看得出這種錯誤的角度 */
 export type AngleId = PlainAngle | 'best' | 'guide';
 interface View {
@@ -31,6 +31,8 @@ interface View {
   other: string;
   /** 暖身、訓練、收操伸展 */
   phase: Phase;
+  /** 哪裡緊：relief.ts 的 id；空的＝還沒選 */
+  area: string;
   output: 'image' | 'movie' | 'model' | 'ai';
   kinds: MapKind[];
   angles: AngleId[];
@@ -61,6 +63,7 @@ export const useView = createPreviewStore<View>(TOOL_ID, {
   detail: false,
   other: '',
   phase: 'all',
+  area: '',
   output: 'image',
   kinds: ['doll'],
   angles: ['now'],

@@ -18,7 +18,11 @@ export default defineConfig({
     react(),
     tailwindcss(),
     siteHead(),
-    notices([path.join(src, 'motion/UPSTREAM_LICENSE'), path.join(src, 'camera/UPSTREAM_LICENSE')]),
+    notices([
+      path.join(src, 'motion/UPSTREAM_LICENSE'),
+      path.join(src, 'motion/relief/UPSTREAM_LICENSE'),
+      path.join(src, 'camera/UPSTREAM_LICENSE'),
+    ]),
   ],
   worker: { format: 'es', plugins: () => [notices()] },
   build: {

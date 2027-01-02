@@ -1218,7 +1218,9 @@ const holds = (c: Clip): boolean =>
   ) && !/renegade|prying/.test(c.id);
 /** 用時間算的動作：跑、騎、跳繩… */
 export const isTimed = (c: Clip): boolean =>
-  c.group === 'cardio' || /jumping-jack|jump-rope|mountain-climber|bear-crawl/.test(c.id);
+  c.group === 'cardio' ||
+  c.group === 'massage' ||
+  /jumping-jack|jump-rope|mountain-climber|bear-crawl/.test(c.id);
 
 /* ---------- 要準備什麼 ---------- */
 

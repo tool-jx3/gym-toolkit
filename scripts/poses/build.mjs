@@ -1,5 +1,5 @@
 /**
- * 瑜珈、皮拉提斯、伸展的動作：姿勢（yoga.mjs、pilates.mjs、stretch.mjs）→ src/motion/data/clips/85.bin 之後的幾包與 own.json。
+ * 瑜珈、皮拉提斯、伸展、溫和活動、按摩放鬆的動作：姿勢（旁邊的 yoga.mjs 等幾個檔）→ src/motion/data/clips/85.bin 之後的幾包與 own.json。
  *   node scripts/poses/build.mjs
  * 跑完再用 scripts/thumbs.mjs 拍新動作的縮圖。
  */
@@ -11,6 +11,8 @@ import { deflateSync } from 'fflate';
 import { Vector3 } from 'three';
 import { createServer } from 'vite';
 import { Figure } from './figure.mjs';
+import { MASSAGE } from './massage.mjs';
+import { GENTLE } from './physio.mjs';
 import { PILATES } from './pilates.mjs';
 import { STRETCHES } from './stretch.mjs';
 import { YOGA } from './yoga.mjs';
@@ -70,10 +72,13 @@ function frames(fig, keys) {
   const count = Math.round(at * RATE) + 1;
   const period = at / Math.max(1, Math.round(at / 4));
   const list = [];
+  const gear = keys.map(([p]) => (p.parts ?? []).flat().map((v) => v * fig.size));
   for (let i = 0; i < count; i++) {
     const t = ((i / (count - 1)) * at) % at;
     const s = plan.find((v) => t >= v.from && t < v.to) ?? plan[0];
     const k = s.to > s.from ? (t - s.from) / (s.to - s.from) : 0;
+    const e = k * k * (3 - 2 * k);
+    const [g, h] = [s.a, s.b].map((v) => gear[spots.indexOf(v)]);
     const now = breath(fig.between(s.a, s.b, k), t, period);
     let loc = fig.local(now);
     /* 中途不要穿過地板 */
@@ -101,6 +106,7 @@ function frames(fig, keys) {
       if (!moved) break;
       loc = fig.local(now);
     }
+    loc.parts = g.map((v, c) => v + (h[c] - v) * e);
     list.push(loc);
   }
   return { list, seconds: at };
@@ -108,7 +114,7 @@ function frames(fig, keys) {
 
 /* ---------- 範圍與鏡頭 ---------- */
 
-function bounds(fig, list, from) {
+function bounds(fig, list, from, ends) {
   const lo = [Infinity, Infinity, Infinity];
   const hi = [-Infinity, -Infinity, -Infinity];
   const dir = new Vector3(...from).normalize();
@@ -120,6 +126,8 @@ function bounds(fig, list, from) {
       const pts = fig.points(list[i]);
       for (let k = 0; k < pts.length; k += 9) each(p.fromArray(pts, k));
     }
+    /* 椅子、滾筒也要裝得下 */
+    for (let k = 0; k < ends.length; k += 3) each(p.fromArray(ends, k));
   };
   scan(() => {
     p.toArray().forEach((v, c) => {
@@ -189,8 +197,18 @@ function columns(list) {
       for (let c = 0; c < 3; c++)
         cols.push(list.map(({ move }) => Math.round(move[j * 3 + c] * 40)));
   });
+  for (let c = 0; c < list[0].parts.length; c++)
+    cols.push(list.map(({ parts }) => Math.round(parts[c] * 40)));
   return cols.map(column);
 }
+/** 圓柱、方塊、球：[樣子, 寬, 深, 顏色, ...兩端]，公分 → 公尺 */
+const stick = ([shape, width, depth, color, ...ends], size) => [
+  shape,
+  r3((width * size) / 100),
+  r3((depth * size) / 100),
+  color,
+  ...ends.map((v) => r3((v * size) / 100)),
+];
 function bundle(head, chunks) {
   const text = new TextEncoder().encode(JSON.stringify(head));
   const size = new Uint8Array(4);
@@ -218,16 +236,30 @@ function record(c, sex) {
   const good = frames(fig, c.keys);
   const forms = { good: good.list.length };
   const chunks = columns(good.list);
-  const { box, view } = bounds(fig, good.list, c.view);
+  /* 椅子、滾筒：fixed 不會動，moving 的位置寫在每個姿勢的 parts */
+  const { fixed = [], moving = [] } = c.props ?? {};
+  const around = fixed.flatMap((v) => v.slice(4)).map((v) => v * fig.size);
+  const { box, view } = bounds(fig, good.list, c.view, around);
   const guides = {};
   for (const [id, , , patch] of c.wrong ?? []) {
     const bad = frames(fig, spoil(c.keys, patch)).list;
     forms[id] = bad.length;
     chunks.push(...columns(bad));
-    guides[id] = bounds(fig, bad, c.view).view;
+    guides[id] = bounds(fig, bad, c.view, around).view;
   }
   return {
-    bytes: bundle({ rig, forms, view, guides, box }, chunks),
+    bytes: bundle(
+      {
+        rig,
+        forms,
+        view,
+        guides,
+        box,
+        ...(fixed.length && { fixed: fixed.map((v) => stick(v, fig.size)) }),
+        ...(moving.length && { parts: moving.map((v) => stick(v, fig.size)) }),
+      },
+      chunks,
+    ),
     seconds: good.seconds,
     list: good.list,
     fig,
@@ -244,14 +276,15 @@ function peakOf(c, seconds) {
   return r3((c.peak ?? best[1]) / seconds);
 }
 
-const all = [...YOGA, ...PILATES, ...STRETCHES];
+const all = [...YOGA, ...PILATES, ...STRETCHES, ...GENTLE, ...MASSAGE];
 /* 算過的留在 node_modules/.cache：姿勢與算法沒改就不用再算；分幾個程序一起算 */
 const cache = new URL('../../node_modules/.cache/poses/', import.meta.url);
 fs.mkdirSync(cache, { recursive: true });
 const code = ['figure.mjs', 'build.mjs'].map((f) => fs.readFileSync(new URL(f, import.meta.url)));
 const fileOf = (c, sex) => {
   const h = createHash('sha1');
-  for (const v of [...code, sex, JSON.stringify([c.keys, c.view, c.rig, c.wrong])]) h.update(v);
+  for (const v of [...code, sex, JSON.stringify([c.keys, c.view, c.rig, c.wrong, c.props])])
+    h.update(v);
   return new URL(`${c.id}-${sex}-${h.digest('hex').slice(0, 12)}`, cache);
 };
 const jobs = all.flatMap((c) => ['male', 'female'].map((sex) => [c, sex]));
@@ -300,7 +333,7 @@ for (const c of all) {
     pack.push(bytes);
     size += bytes.length;
   }
-  const { keys, view, rig, ...texts } = c;
+  const { keys, view, rig, props, ...texts } = c;
   list.push({
     ...texts,
     frames: Math.round(seconds * 30),

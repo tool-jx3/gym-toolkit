@@ -17,7 +17,8 @@ export function setsPer(list: readonly { clip: string; sets: number }[]): number
   for (const { clip, sets } of list) {
     const c = clipOf(clip);
     const top = c?.muscles[0]?.[1] ?? 0;
-    if (!c || !top) continue;
+    /* 按摩不是在練 */
+    if (!c || !top || c.group === 'massage') continue;
     for (const [m, share] of c.muscles) if (share / top >= 0.25) out[m]! += (share / top) * sets;
   }
   return out.map((v) => Math.round(v * 2) / 2);

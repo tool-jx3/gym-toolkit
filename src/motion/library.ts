@@ -41,12 +41,12 @@ interface RawList {
   tools: string[];
   clips: RawClip[];
 }
-/** 本站自己擺的動作（scripts/poses/，瑜珈、皮拉提斯、伸展）：檔案接在原作的後面 */
+/** 本站自己擺的動作（scripts/poses/，瑜珈、皮拉提斯、伸展、溫和活動、按摩）：檔案接在原作的後面 */
 export interface OwnClip {
   id: string;
   zh: string;
   en: string;
-  set: 'yoga' | 'pilates' | 'relax' | 'flow';
+  set: 'yoga' | 'pilates' | 'relax' | 'flow' | 'gentle' | 'massage';
   frames: number;
   peak: number;
   muscles: [index: number, share: number][];

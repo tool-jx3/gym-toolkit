@@ -7,6 +7,8 @@ export const KIND_LABEL: Record<Kind, string> = {
   yoga: '瑜珈',
   pilates: '皮拉提斯',
   stretch: '伸展',
+  gentle: '溫和活動',
+  massage: '按摩放鬆',
 };
 export const PART_LABEL: Record<Part, string> = {
   warm: '暖身',
@@ -38,6 +40,26 @@ export const READY: readonly { name: string; about: string; setup: Partial<Setup
     setup: { kind: 'stretch', focus: 'legs', minutes: 10, level: 1 },
   },
   {
+    name: '坐著就能做的活動',
+    about: '脖子、上背、腿，一張椅子就好',
+    setup: { kind: 'gentle', focus: 'seat', minutes: 10, level: 0 },
+  },
+  {
+    name: '長輩練腿與平衡',
+    about: '扶著椅子起立、踮腳、單腳站',
+    setup: { kind: 'gentle', focus: 'balance', minutes: 15, level: 0 },
+  },
+  {
+    name: '肩頸按摩放鬆',
+    about: '用手和一顆網球，按完再拉',
+    setup: { kind: 'massage', focus: 'office', minutes: 10, level: 0 },
+  },
+  {
+    name: '運動後按腿',
+    about: '滾筒按大腿、小腿，踩球',
+    setup: { kind: 'massage', focus: 'legs', minutes: 15, level: 1 },
+  },
+  {
     name: '皮拉提斯經典墊上',
     about: '照經典的順序，從百次拍水到美人魚',
     setup: { kind: 'pilates', focus: 'full', minutes: 20, level: 1 },
@@ -64,6 +86,7 @@ export const S = {
   usage: [
     '在「排菜單」選想做哪一類、練哪裡、做幾分鐘，馬上排好一份；或按一份現成的。',
     '每個動作可以改組數、次數、秒數、休息，往前往後移，換一個，或拿掉。按圖看它怎麼做。',
+    '重訓可以打開「收操加按摩」，練完順便按練到的地方；哪裡特別緊，到「動作」的「哪裡緊」排一份。',
     '在「動作」找到喜歡的，按「加到菜單」；之後重排也會留著。',
     '按「開始跟著做」：立體的人示範，旁邊寫著做法，倒數、換邊、休息都會提醒。',
     '照次數做的動作可以按「用鏡頭數次數」，讓全身都進畫面，它會幫你數，數滿就往下；畫面不會錄、也不會傳出去。',

@@ -1,13 +1,13 @@
 /**
  * 排一份菜單（docs/menu.md 3.1）：暖身 → 主要的動作 → 收操伸展，剛好排滿想練的時間。
- * 順序與份量是本站照一般常識排的，沒有請教練看過。純計算。
+ * 順序是本站照一般常識排的，份量對照過公開的指引（docs/motion.md 3.14），沒有請教練看過。純計算。
  */
-import { type Clip, clipOf, MUSCLES, trains } from '@/motion/catalog';
-import { isHold, isTimed, oneSide } from '@/motion/howto';
+import { CLIPS, type Clip, clipOf, MUSCLES, trains } from '@/motion/catalog';
+import { isHold, isTimed, needsOf, oneSide } from '@/motion/howto';
 import { amountOf, STRETCH, WARM } from '@/motion/routine';
 import { doseOf, type Goal, type KitId, loaded, POOLS, type Slot } from '@/plan/program';
 
-export const KINDS = ['lift', 'yoga', 'pilates', 'stretch'] as const;
+export const KINDS = ['lift', 'yoga', 'pilates', 'stretch', 'gentle', 'massage'] as const;
 export type Kind = (typeof KINDS)[number];
 export const PARTS = ['warm', 'main', 'cool'] as const;
 export type Part = (typeof PARTS)[number];
@@ -38,6 +38,8 @@ export interface Setup {
   level: number;
   warm: boolean;
   cool: boolean;
+  /** 收操再加一、兩個按摩 */
+  soft: boolean;
   /** 換一批動作 */
   turn: number;
 }
@@ -334,6 +336,167 @@ export const FOCUS: Record<Kind, readonly Focus[]> = {
       ],
     },
   ],
+  gentle: [
+    {
+      id: 'full',
+      name: '全身',
+      flow: [
+        ['gentle-neck-turn', 2],
+        ['gentle-chair-chest', 2],
+        ['gentle-chair-twist', 3],
+        ['gentle-chair-march', 1],
+        ['gentle-knee-straighten', 2],
+        ['gentle-chair-ankle', 4],
+        ['gentle-sit-to-stand', 1],
+        ['gentle-mini-squat', 3],
+        ['gentle-calf-raise', 1],
+        ['gentle-side-leg', 1],
+        ['gentle-back-leg', 2],
+        ['gentle-wall-push', 1],
+        ['gentle-one-leg', 2],
+        ['gentle-heel-toe', 3],
+        ['gentle-side-step', 4],
+        ['gentle-chair-hamstring', 3],
+      ],
+    },
+    {
+      id: 'seat',
+      name: '坐著做',
+      flow: [
+        ['seated-shoulder-rolls-scapular-retraction', 3],
+        ['gentle-neck-turn', 1],
+        ['seated-lateral-neck-flexion-hold', 3],
+        ['gentle-chair-chest', 1],
+        ['gentle-chair-twist', 1],
+        ['gentle-chair-march', 1],
+        ['gentle-knee-straighten', 2],
+        ['gentle-chair-ankle', 2],
+        ['gentle-sit-to-stand', 2],
+        ['gentle-chair-hamstring', 2],
+      ],
+    },
+    {
+      id: 'balance',
+      name: '腿力與平衡',
+      flow: [
+        ['gentle-chair-march', 3],
+        ['gentle-sit-to-stand', 1],
+        ['gentle-mini-squat', 3],
+        ['gentle-calf-raise', 1],
+        ['gentle-side-leg', 2],
+        ['gentle-back-leg', 2],
+        ['gentle-one-leg', 1],
+        ['gentle-heel-toe', 1],
+        ['gentle-side-step', 2],
+        ['heel-and-toe-walks', 4],
+        ['gentle-chair-hamstring', 4],
+      ],
+    },
+    {
+      id: 'back',
+      name: '腰',
+      flow: [
+        ['gentle-pelvic-rock', 1],
+        ['cat-camel', 1],
+        ['yoga-child', 1],
+        ['stretch-knee-to-chest', 1],
+        ['stretch-knees-to-chest', 3],
+        ['glute-bridge', 2],
+        ['bird-dog', 3],
+        ['gentle-back-leg', 3],
+        ['gentle-chair-twist', 2],
+        ['gentle-chair-hamstring', 3],
+      ],
+    },
+    {
+      id: 'knee',
+      name: '膝蓋',
+      flow: [
+        ['gentle-knee-straighten', 1],
+        ['gentle-chair-hamstring', 1],
+        ['gentle-sit-to-stand', 1],
+        ['gentle-mini-squat', 2],
+        ['gentle-calf-raise', 2],
+        ['gentle-side-leg', 2],
+        ['gentle-back-leg', 3],
+        ['glute-bridge', 3],
+        ['gentle-one-leg', 3],
+        ['stretch-calf-lunge', 2],
+        ['stretch-standing-quad', 3],
+      ],
+    },
+  ],
+  massage: [
+    {
+      id: 'full',
+      name: '全身',
+      flow: [
+        ['massage-neck-base', 2],
+        ['massage-shoulder-hand', 1],
+        ['massage-back-wall', 1],
+        ['massage-chest-wall', 2],
+        ['massage-forearm', 3],
+        ['massage-lowback-wall', 3],
+        ['massage-glute-wall', 1],
+        ['massage-thigh-hand', 2],
+        ['massage-calf-hand', 1],
+        ['massage-foot-ball', 2],
+        ['stretch-chest-opener', 4],
+        ['stretch-figure-four', 4],
+        ['stretch-calf-lunge', 5],
+        ['yoga-child', 3],
+      ],
+    },
+    {
+      id: 'office',
+      name: '肩頸、久坐',
+      flow: [
+        ['massage-neck-base', 1],
+        ['massage-shoulder-hand', 1],
+        ['massage-jaw', 4],
+        ['massage-back-wall', 1],
+        ['massage-chest-wall', 2],
+        ['massage-forearm', 3],
+        ['massage-hand', 4],
+        ['massage-lowback-wall', 3],
+        ['massage-glute-wall', 4],
+        ['gentle-neck-turn', 2],
+        ['gentle-chair-chest', 2],
+        ['gentle-chair-twist', 3],
+      ],
+    },
+    {
+      id: 'legs',
+      name: '腿',
+      flow: [
+        ['massage-quad-roller', 1],
+        ['massage-hamstring-roller', 1],
+        ['massage-calf-roller', 1],
+        ['massage-glute-roller', 2],
+        ['massage-foot-ball', 2],
+        ['stretch-standing-quad', 3],
+        ['stretch-hamstring-heel', 3],
+        ['stretch-calf-lunge', 2],
+        ['stretch-figure-four', 4],
+      ],
+    },
+    {
+      id: 'hands',
+      name: '只用手，不用工具',
+      flow: [
+        ['massage-neck-base', 2],
+        ['massage-jaw', 4],
+        ['massage-shoulder-hand', 1],
+        ['massage-forearm', 1],
+        ['massage-hand', 2],
+        ['massage-thigh-hand', 1],
+        ['massage-calf-hand', 1],
+        ['gentle-neck-turn', 3],
+        ['gentle-chair-chest', 3],
+        ['gentle-chair-hamstring', 4],
+      ],
+    },
+  ],
 };
 export const focusOf = (kind: Kind, id: string): Focus =>
   FOCUS[kind].find((f) => f.id === id) ?? FOCUS[kind][0]!;
@@ -342,7 +505,9 @@ export const focusOf = (kind: Kind, id: string): Focus =>
 
 /** 一下大約幾秒；一整套連續的照那一套的長度 */
 export const beat = (c: Clip): number =>
-  c.id === 'yoga-sun-salutation' ? c.seconds : Math.min(6, Math.max(2, c.seconds));
+  c.id === 'yoga-sun-salutation' || c.group === 'gentle'
+    ? c.seconds
+    : Math.min(6, Math.max(2, c.seconds));
 /** 換動作（站起來、躺下去、拿器材）與換邊，最少幾秒 */
 export const SHIFT = 10;
 export const TURN = 5;
@@ -454,7 +619,7 @@ export function around(
     ([id]) =>
       !skip.has(id) &&
       !out.some((s) => s.clip === id) &&
-      !/band|suspension|foam|broomstick|cycling|running-cooldown|jump-rope|dead-hang|scapular|pull-up|wall|thomas|test|corpse|easy-seat|sun-salutation|abdominals|lizard|camel|bow|dancer|triangle/.test(
+      !/band|suspension|foam|gentle|broomstick|cycling|running-cooldown|jump-rope|dead-hang|scapular|pull-up|wall|thomas|test|corpse|easy-seat|sun-salutation|abdominals|lizard|camel|bow|dancer|triangle/.test(
         id,
       ),
   );
@@ -475,6 +640,19 @@ export function around(
     used += secondsOf(step);
     for (const m of list) left.delete(m);
     if (!left.size) for (const m of muscles) left.add(m);
+  }
+  return out;
+}
+/** 照練到的肌肉挑兩個按摩，不用工具的優先 */
+function rubs(muscles: readonly number[], skip: ReadonlySet<string>, make: Make): Step[] {
+  const out: Step[] = [];
+  const list = CLIPS.filter((c) => c.group === 'massage' && !skip.has(c.id)).sort(
+    (a, b) => needsOf(a).length - needsOf(b).length,
+  );
+  for (const m of muscles) {
+    const c = list.find((x) => x.muscles[0]![0] === m);
+    if (c) out.push(make(c.id, 'cool'));
+    if (out.length === 2) break;
   }
   return out;
 }
@@ -546,7 +724,11 @@ export function makeMenu(setup: Setup, picks: readonly Step[], newId: () => stri
       used += secondsOf(s);
     }
     /* 還有時間：停久一點、多做幾下 */
-    const grow = Math.min(kind === 'lift' ? 1.5 : 2.5, room / Math.max(1, used));
+    /* 按摩同一個地方不要按太久 */
+    const grow = Math.min(
+      kind === 'lift' ? 1.5 : kind === 'massage' ? 1.4 : 2.5,
+      room / Math.max(1, used),
+    );
     if (grow > 1.1)
       for (const { s } of got) {
         if (s.by === 'time') s.n = Math.min(300, Math.round((s.n * grow) / 5) * 5);
@@ -569,6 +751,8 @@ export function makeMenu(setup: Setup, picks: readonly Step[], newId: () => stri
   for (const s of warm) taken.add(s.clip);
   const cool =
     setup.cool && edge ? around('cool', muscles, edge, taken, make, kind, setup.turn) : [];
+  if (setup.soft && setup.cool && kind === 'lift')
+    cool.push(...rubs(muscles, new Set([...taken, ...cool.map((s) => s.clip)]), make));
   const own = (part: Part) => picks.filter((p) => p.part === part);
   return [...own('warm'), ...warm, ...main, ...own('cool'), ...cool].slice(0, MAX_STEPS);
 }

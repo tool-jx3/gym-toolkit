@@ -1,7 +1,7 @@
 /** 用鏡頭數次數：從立體動作量出要看的關節，再拿同一個動作當作鏡頭看到的人來數。說明 docs/menu.md 3.4 */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { Counter, type Points, pathOf, planOf, solid } from '@/camera/counter';
+import { Counter, type Points, pathOf, planFor, planOf, solid } from '@/camera/counter';
 import { FOCUS, KINDS, stepFor } from '@/menu/build';
 import { CLIPS, clipOf } from '@/motion/catalog';
 import { type Kit, LIST, packOf, takeIn } from '@/motion/library';
@@ -13,7 +13,7 @@ function kitFor(id: string): Kit {
   const pack = readFileSync(new URL(`../../src/motion/data/${packOf(i)}`, import.meta.url));
   return { sex: 'male', take: takeIn(new Uint8Array(pack), i, 'male') } as Kit;
 }
-const plan = (id: string) => planOf(pathOf(kitFor(id)));
+const plan = (id: string) => planFor(kitFor(id), id);
 /** 做幾輪；每輪幾秒、畫面抖多少、只做到幾成 */
 function perform(id: string, rounds: number, { beat = 3, shake = 0, hide = '' } = {}): Counter {
   const path = pathOf(kitFor(id));

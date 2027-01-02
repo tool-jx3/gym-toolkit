@@ -420,7 +420,7 @@ export class Figure {
       if (set.has(this.main[i])) y = Math.min(y, points[i * 3 + 1]);
     return y;
   }
-  /** 貼好地板的姿勢：sit＝屁股或身體貼地；手腳寫 floor 的貼地 */
+  /** 貼好地板的姿勢：sit＝屁股或身體貼地（seat＝坐在多高的椅子上）；手腳寫 floor 的貼地 */
   settle(pose) {
     const lift = {};
     const body = ['pelvis', 'chest', 'head', 'thighL', 'thighR'];
@@ -431,7 +431,10 @@ export class Figure {
         : [`fore0${k.at(-1)}`, `fore1${k.at(-1)}`, `fore2${k.at(-1)}`, `grip${k.at(-1)}`];
     for (let i = 0; i < 6 && (pose.sit || limbs.length); i++) {
       const pts = this.points(this.local(this.aim(pose, lift)));
-      if (pose.sit) lift.hip = (lift.hip ?? 0) - this.low(pts, body) * 0.95 - 0.02;
+      if (pose.sit) {
+        const over = this.low(pts, body) - (pose.seat ?? 0) * this.size;
+        lift.hip = (lift.hip ?? 0) - over * 0.95 - 0.02;
+      }
       for (const k of limbs) lift[k] = (lift[k] ?? 0) - this.low(pts, bonesOf(k)) * 0.9;
     }
     return this.aim(pose, lift);

@@ -125,8 +125,9 @@ export function planFor(kit: Kit, id: string): Plan | null {
   if (!plans.has(key)) plans.set(key, countable(clipOf(id)!) ? planOf(pathOf(kit)) : null);
   return plans.get(key)!;
 }
-/** 在水裡、騎車、划船機這些用次數沒有意義 */
-const countable = (c: Clip): boolean => c.group !== 'cardio' || c.id === 'jumping-jack';
+/** 在水裡、騎車、划船機、一直往前走的，用次數沒有意義 */
+const countable = (c: Clip): boolean =>
+  c.id === 'jumping-jack' || (c.group !== 'cardio' && c.id !== 'heel-and-toe-walks');
 
 /* ---------- 數 ---------- */
 

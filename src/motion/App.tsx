@@ -30,6 +30,7 @@ import {
   setMirror,
 } from './actions';
 import { Compare, CompareTab } from './Compare';
+import { careOf, creditOf } from './care';
 import {
   CLIPS,
   type Clip,
@@ -50,6 +51,7 @@ import { SEXES } from './library';
 import { addToMenu, addToPlan, logSet } from './link';
 import { clipNow, type GymDoc, LEGS, mistakeNow, SHADES, shotAt, tool } from './model';
 import { Preview } from './Preview';
+import { ReliefTab } from './Relief';
 import { amountOf, PHASE_LABEL, PHASES, type Phase, picksFor, suits } from './routine';
 import { getStage, patchView, playerBox, type TabId, useView, viewNow } from './session';
 import { S, SEX_LABEL } from './strings';
@@ -277,6 +279,8 @@ function StudyTab() {
   const mistake = mistakeNow(d);
   const phase = useView((s) => s.data.phase);
   const needs = needsOf(clip);
+  const care = careOf(clip);
+  const credit = creditOf(clip);
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <Section title={`怎麼做：${clip.name}`} fixed>
@@ -293,6 +297,8 @@ function StudyTab() {
             {LEVELS[clip.level]}，{clip.compound ? '一次練好幾個地方' : '專練一個地方'}
           </dd>
         </dl>
+        {care && <Notice tone="warning">{care}</Notice>}
+        {credit && <p className="m-0 text-xs text-muted">{credit}</p>}
         <PlanButtons id={clip.id} name={clip.name} />
       </Section>
       <Section title="用到的肌肉" fixed description="越紅的越用力，100% 是最用力。按一塊只看它。">
@@ -339,33 +345,35 @@ function StudyTab() {
           ]}
         />
       </Section>
-      <Section
-        title="常見的錯誤"
-        fixed
-        description="按一個，畫面會轉到看得清楚的角度；在預覽下面切換「正確」和「錯誤」比較。"
-      >
-        <Chips
-          aria-label="常見的錯誤"
-          size="md"
-          items={[
-            { value: '', label: '不看錯誤' },
-            ...clip.mistakes.map((m) => ({
-              value: m.id,
-              label: m.name,
-              title: `看${REGIONS[m.region]}`,
-            })),
-          ]}
-          value={d.mistake}
-          onPick={applyMistake}
-        />
-        {mistake && (
-          <F.Switch
-            label={`標出${REGIONS[mistake.region]}`}
-            hint="錯誤是紅色，正確是綠色。關掉就照常畫肌肉的顏色。"
-            {...F.on('mark')}
+      {clip.mistakes.length > 0 && (
+        <Section
+          title="常見的錯誤"
+          fixed
+          description="按一個，畫面會轉到看得清楚的角度；在預覽下面切換「正確」和「錯誤」比較。"
+        >
+          <Chips
+            aria-label="常見的錯誤"
+            size="md"
+            items={[
+              { value: '', label: '不看錯誤' },
+              ...clip.mistakes.map((m) => ({
+                value: m.id,
+                label: m.name,
+                title: `看${REGIONS[m.region]}`,
+              })),
+            ]}
+            value={d.mistake}
+            onPick={applyMistake}
           />
-        )}
-      </Section>
+          {mistake && (
+            <F.Switch
+              label={`標出${REGIONS[mistake.region]}`}
+              hint="錯誤是紅色，正確是綠色。關掉就照常畫肌肉的顏色。"
+              {...F.on('mark')}
+            />
+          )}
+        </Section>
+      )}
     </div>
   );
 }
@@ -532,6 +540,7 @@ export function App() {
           onValueChange={(t) => patchView({ tab: t })}
           items={[
             { value: 'clips', label: '動作', content: <ClipsTab /> },
+            { value: 'relief', label: '哪裡緊', content: <ReliefTab /> },
             { value: 'study', label: '做法與錯誤', content: <StudyTab /> },
             { value: 'compare', label: '比較', content: <CompareTab /> },
             { value: 'look', label: '畫面', content: <LookTab /> },

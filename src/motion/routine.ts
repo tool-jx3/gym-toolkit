@@ -62,34 +62,34 @@ export const WARM: Readonly<Record<string, Pick>> = {
 };
 /** 收操伸展：停住慢慢呼吸，練完做 */
 export const STRETCH: Readonly<Record<string, Pick>> = {
-  'standing-wall-shoulder-opening-stretch': ['30 秒', [19, 9, 13, 11]],
-  'suspension-chest-stretch': ['30 秒', [19, 9, 13, 11]],
-  'adductor-groin-stretch': ['30 秒', [2, 3]],
-  'spiderman-stretch': ['每邊 30 秒', [12, 2, 1]],
-  'worlds-greatest-stretch': ['每邊 30 秒', [12, 2, 1, 16]],
-  'half-kneeling-hip-flexor-rock': ['每邊 30 秒', [12, 0]],
-  'suspension-half-kneeling-hip-flexor-stretch': ['每邊 30 秒', [12, 0]],
-  'thomas-test-hip-extension': ['每邊 30 秒', [12, 0]],
+  'standing-wall-shoulder-opening-stretch': ['20～30 秒', [19, 9, 13, 11]],
+  'suspension-chest-stretch': ['20～30 秒', [19, 9, 13, 11]],
+  'adductor-groin-stretch': ['20～30 秒', [2, 3]],
+  'spiderman-stretch': ['每邊 20～30 秒', [12, 2, 1]],
+  'worlds-greatest-stretch': ['每邊 20～30 秒', [12, 2, 1, 16]],
+  'half-kneeling-hip-flexor-rock': ['每邊 20～30 秒', [12, 0]],
+  'suspension-half-kneeling-hip-flexor-stretch': ['每邊 20～30 秒', [12, 0]],
+  'thomas-test-hip-extension': ['每邊 20～30 秒', [12, 0]],
   'abdominals-stretch-variation-one': ['20 秒', [5, 12]],
   'abdominals-stretch-variation-two': ['20 秒', [5, 12]],
   'abdominals-stretch-variation-three': ['20 秒', [5, 12]],
   'abdominals-stretch-variation-four': ['20 秒', [5, 12]],
   'prone-press-up-spinal-extension': ['8 下，上面停 3 秒', [5, 4]],
   'cat-camel': ['8 下，慢慢做', [4, 6]],
-  'pilates-mermaid': ['每邊 30 秒', [16, 20, 15]],
+  'pilates-mermaid': ['每邊 20～30 秒', [16, 20, 15]],
   'open-book-rotation': ['每邊停 5 次呼吸', [16, 6, 17]],
   'quadruped-thoracic-rotation': ['每邊停 5 次呼吸', [6, 17]],
-  'seated-wrist-extensor-stretch': ['每邊 30 秒', [7]],
-  'seated-wrist-flexor-stretch': ['每邊 30 秒', [7]],
+  'seated-wrist-extensor-stretch': ['每邊 20～30 秒', [7]],
+  'seated-wrist-flexor-stretch': ['每邊 20～30 秒', [7]],
   'seated-lateral-neck-flexion-hold': ['每邊 20 秒', [21, 8]],
   'seated-chin-tuck-neck-retraction': ['8 下，每下停 5 秒', [21, 8]],
-  'seated-thoracic-extension-chest-opener': ['30 秒', [6, 19, 9, 11]],
+  'seated-thoracic-extension-chest-opener': ['20～30 秒', [6, 19, 9, 11]],
   'thoracic-extension-over-foam-roller': ['8 下，慢慢做', [6, 4, 20]],
-  'supine-overhead-shoulder-flexion-test': ['30 秒', [20, 10]],
+  'supine-overhead-shoulder-flexion-test': ['20～30 秒', [20, 10]],
   'broomstick-pass-throughs': ['8 下，慢慢做', [13, 10, 9]],
   'romanian-deadlift-hamstring-sweeps': ['每邊 10 下，慢慢做', [3, 14]],
-  'suspension-hamstring-stretch': ['每邊 30 秒', [3, 14]],
-  'knee-to-wall-ankle-dorsiflexion-test': ['每邊 30 秒', [14, 18]],
+  'suspension-hamstring-stretch': ['每邊 20～30 秒', [3, 14]],
+  'knee-to-wall-ankle-dorsiflexion-test': ['每邊 20～30 秒', [14, 18]],
   'seated-ankle-circles': ['每邊各 10 圈', [18]],
   '90-90-hip-switches': ['每邊停 5 次呼吸', [1, 15]],
   'dead-hang': ['20 秒', [20, 7]],
@@ -101,7 +101,9 @@ export const STRETCH: Readonly<Record<string, Pick>> = {
 const LIGHT =
   /arm-circles|dislocates|pass-throughs|hip-circles|hamstring-sweeps|squat-to-stand|-warmup|-cooldown|(?<!calf-)stretch(?!ed)/;
 const isTraining = (c: Clip): boolean =>
-  ownOf(c.id) ? c.group === 'pilates' || !ownOf(c.id)!.fits?.length : training(c);
+  ownOf(c.id)
+    ? c.group !== 'massage' && (c.group === 'pilates' || !ownOf(c.id)!.fits?.length)
+    : training(c);
 const training = (c: Clip): boolean =>
   !LIGHT.test(c.id) &&
   (c.group !== 'mobility' || /^neck-|single-leg-balance/.test(c.id)) &&

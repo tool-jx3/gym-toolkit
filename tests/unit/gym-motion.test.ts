@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { careOf, creditOf } from '@/motion/care';
 import {
   CLIPS,
   clipOf,
@@ -47,6 +48,7 @@ import { initialDoc, musclesOf, normalize, phaseAt, shotAt, TOOL_ID } from '@/mo
 import { tintBody } from '@/motion/paint';
 import { sample } from '@/motion/pose';
 import { promptOf } from '@/motion/prompt';
+import { AREAS } from '@/motion/relief';
 import { BONE_NAMES, localBones, restBones, toBvh } from '@/motion/rigfile';
 import { amountOf, picksFor, STRETCH, suits, WARM } from '@/motion/routine';
 import { bend, sizedLegs } from '@/motion/skin';
@@ -80,11 +82,31 @@ const kitFor = (id: string, sex: Sex = 'male'): Kit => {
 const doc = (clip: string, more = {}) => normalize({ ...initialDoc(), clip, ...more });
 const zh = /[\u4e00-\u9fff]/;
 
+describe('哪裡緊與注意事項', () => {
+  it('每個地方的動作都在，點在圖裡面，有寫不要按與看醫生', () => {
+    expect(new Set(AREAS.map((a) => a.id)).size).toBe(AREAS.length);
+    for (const a of AREAS) {
+      for (const id of [...a.press, ...a.move]) expect(clipOf(id)?.id, a.id).toBe(id);
+      for (const id of a.press) expect(clipOf(id)!.group, id).toBe('massage');
+      expect(a.press.length + a.move.length).toBeGreaterThan(0);
+      for (const at of [a.spot[1], a.spot[2]]) expect(at > 0 && at < 100, a.id).toBe(true);
+      expect(a.avoid && a.doctor, a.id).toBeTruthy();
+    }
+    const used = new Set(AREAS.flatMap((a) => a.press));
+    expect(CLIPS.filter((c) => c.group === 'massage' && !used.has(c.id))).toEqual([]);
+  });
+  it('先不要做的情況：對得到動作，附上授權要的標示', () => {
+    const warned = CLIPS.filter((c) => careOf(c));
+    expect(warned).toHaveLength(19 + 17);
+    for (const c of warned) expect(creditOf(c), c.id).toBeTruthy();
+    expect(careOf(clipOf('yoga-camel')!)).toContain('心臟病');
+  });
+});
 describe('動作庫', () => {
-  it('761 個（原作 680 個，自己擺的 81 個）：編號與名稱不重複，中文、英文、分類、肌肉、縮圖都有', () => {
-    expect(CLIPS).toHaveLength(761);
-    expect(OWN).toHaveLength(81);
-    expect(new Set(CLIPS.map((c) => c.id)).size).toBe(761);
+  it('795 個（原作 680 個，自己擺的 115 個）：編號與名稱不重複，中文、英文、分類、肌肉、縮圖都有', () => {
+    expect(CLIPS).toHaveLength(795);
+    expect(OWN).toHaveLength(115);
+    expect(new Set(CLIPS.map((c) => c.id)).size).toBe(795);
     const names = CLIPS.map((c) => c.name);
     expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
     for (const c of CLIPS) {
@@ -110,7 +132,7 @@ describe('動作庫', () => {
   it('常見的錯誤都有中文與部位；同一個動作裡不重複', () => {
     for (const c of CLIPS) {
       /* 躺著休息的、一整套連續的沒有另外擺錯誤的做法 */
-      if (!/legs-up-wall|corpse|sun-salutation/.test(c.id))
+      if (c.group !== 'massage' && !/legs-up-wall|corpse|sun-salutation/.test(c.id))
         expect(c.mistakes.length, c.id).toBeGreaterThan(0);
       expect(new Set(c.mistakes.map((m) => m.id)).size, c.id).toBe(c.mistakes.length);
       for (const m of c.mistakes) {
@@ -400,7 +422,7 @@ describe('設定、匯出、提示詞', () => {
     expect(d).toMatchObject({ clip: FIRST, mistake: '', speed: 200, sex: 'male', long: 256 });
     expect(d.at).toBe(clipOf(FIRST)!.seconds);
     expect(normalize(JSON.parse(JSON.stringify(doc('push-up'))))).toEqual(doc('push-up'));
-    expect(LIST.clips).toHaveLength(761);
+    expect(LIST.clips).toHaveLength(795);
     expect(TOOL_ID).toBe('gym-motion');
   });
   it('時刻、格數、大小、檔名', () => {
@@ -518,7 +540,7 @@ describe('詳細說明', () => {
   });
 });
 
-describe('瑜珈、皮拉提斯、伸展', () => {
+describe('瑜珈、皮拉提斯、伸展、溫和活動、按摩', () => {
   it('每個都有步驟、份量；份量的寫法和停住、換邊對得起來', () => {
     for (const o of OWN) {
       const c = clipOf(o.id)!;
@@ -555,5 +577,8 @@ describe('瑜珈、皮拉提斯、伸展', () => {
     expect(names('皮拉提斯').length).toBeGreaterThanOrEqual(24);
     expect(names('太陽禮拜')).toEqual(['拜日式']);
     expect(names('梨狀肌')).toContain('仰臥 4 字臀部伸展');
+    expect(names('膏肓')).toContain('靠牆用球按上背');
+    expect(names('物理治療').length).toBe(17);
+    expect(names('按摩').length).toBeGreaterThanOrEqual(17);
   });
 });

@@ -56,10 +56,14 @@ async function open(page: Page): Promise<string[]> {
   await ready(page);
   return errors;
 }
-async function save(page: Page, name: string): Promise<{ name: string; bytes: Buffer }> {
+async function save(
+  page: Page,
+  name: string,
+  wait = 60_000,
+): Promise<{ name: string; bytes: Buffer }> {
   await button(page, name).last().click();
   const link = page.getByTestId('export-result').getByRole('link', { name: '下載' });
-  await expect(link).toBeVisible({ timeout: 60_000 });
+  await expect(link).toBeVisible({ timeout: wait });
   const d = await download(page, () => link.click());
   return { name: d.suggestedFilename(), bytes: await bytesOf(d) };
 }
@@ -224,6 +228,8 @@ test('匯出：透明的圖、排成一張、會動的 GLB、BVH、提示詞', a
 });
 
 test('會動的圖：正確與錯誤並排的 GIF', async ({ page }) => {
+  /* GitHub 的機器沒有顯示卡，忙的時候光是畫就要一分多鐘 */
+  test.setTimeout(240_000);
   const errors = await open(page);
   await tab(page, '做法與錯誤');
   await chip(page, '常見的錯誤', '膝蓋往內夾').click();
@@ -238,7 +244,7 @@ test('會動的圖：正確與錯誤並排的 GIF', async ({ page }) => {
     }),
   );
   await page.getByRole('radio', { name: 'GIF', exact: true }).click();
-  const gif = await save(page, '匯出 GIF');
+  const gif = await save(page, '匯出 GIF', 180_000);
   expect(gif.name).toBe('槓鈴深蹲_膝蓋往內夾_正確與錯誤.gif');
   expect(gif.bytes.subarray(0, 6).toString()).toBe('GIF89a');
   expect(gif.bytes.readUInt16LE(6)).toBe(gif.bytes.readUInt16LE(8) * 2);

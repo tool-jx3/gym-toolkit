@@ -192,9 +192,9 @@ export const PILATES = [
         return pose(SIT, {
           hip: [0, 14, (pelvis / 90) * 34],
           pelvis: [pelvis],
-          chest: [46],
+          chest: [30],
           head: [30],
-          legs: { dir: turn(-0.1, 1), bend: 142, foot: 40, pole: turn(1, 0.2) },
+          legs: { dir: turn(-0.1, 1), bend: 128, foot: 40, pole: turn(1, 0.2) },
           arms: { on: 'shinL', off: [4, 2, 5], palm: [-1, 0, -0.5] },
         });
       };
@@ -362,8 +362,8 @@ export const PILATES = [
     ).map((p) => [
       {
         ...p,
-        armL: { at: [22, 43, -62], f: [-0.9, 0.1, -0.4], palm: [0, 1, 0.5], pole: [1, 0.3, 0] },
-        armR: { at: [-22, 43, -62], f: [0.9, 0.1, -0.4], palm: [0, 1, 0.5], pole: [-1, 0.3, 0] },
+        armL: { on: 'head', off: [7, -2, -10], pole: [1, 0.3, 0] },
+        armR: { on: 'head', off: [-7, -2, -10], pole: [-1, 0.3, 0] },
       },
       0.9,
       0.6,
@@ -466,12 +466,12 @@ export const PILATES = [
     en: 'Swan',
     also: '背部伸展 後彎',
     keys: hold(
-      pose(PRONE, { arms: palm(24, 46, [0, 0, 1], { pole: [0.6, 0.3, -1] }) }),
+      pose(PRONE, { arms: palm(28, 46, [-0.15, 0, 1], { pole: [1, 0.3, -0.7] }) }),
       pose(PRONE, {
         pelvis: [78],
         chest: [-40],
         head: [-6],
-        arms: palm(24, 46),
+        arms: palm(28, 46, [-0.15, 0, 1]),
       }),
       2,
       1.5,

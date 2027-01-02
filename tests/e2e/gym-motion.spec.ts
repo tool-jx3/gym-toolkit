@@ -186,6 +186,30 @@ test('四種圖、角度、鍵盤、男女、左右相反、器材', async ({ pa
   expect(errors).toEqual([]);
 });
 
+test('牆擋到人的時候變半透明，也可以改成實心', async ({ page }) => {
+  const errors = await open(page);
+  await page.getByRole('switch', { name: '換動作時馬上播放' }).click();
+  await page.getByRole('radio', { name: '全部', exact: true }).nth(0).click();
+  await page.getByRole('radio', { name: '全部', exact: true }).nth(1).click();
+  await page.getByRole('searchbox', { name: '找動作' }).fill('靠牆用球按屁股');
+  await page
+    .getByRole('button', { name: /靠牆用球按屁股/ })
+    .first()
+    .click();
+  await ready(page);
+  await chip(page, '角度', '背面').click();
+  await tab(page, '畫面');
+  const auto = await shot(page);
+  await radio(page, '實心');
+  const solid = await shot(page);
+  expect(solid).not.toBe(auto);
+  await chip(page, '角度', '正面').click();
+  const front = await shot(page);
+  await radio(page, '一直半透明');
+  expect(await shot(page)).not.toBe(front);
+  expect(errors).toEqual([]);
+});
+
 test('匯出：透明的圖、排成一張、會動的 GLB、BVH、提示詞', async ({ page }) => {
   const errors = await open(page);
   await tab(page, '匯出');

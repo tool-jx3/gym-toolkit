@@ -13,7 +13,7 @@ import {
 } from '@/core/storage';
 import { type Clip, clipOf, FAST, FIRST, type Mistake } from './catalog';
 import { type Kit, SEXES, type Sex, withLegs } from './library';
-import { GEARS, type Shot } from './stage';
+import { GEARS, GHOSTS, type Shot } from './stage';
 
 export { ASPECTS, aspectOf, frameSize } from '@/core/paint/frame';
 export const TOOL_ID = 'gym-motion';
@@ -43,6 +43,8 @@ export interface GymDoc {
   /** 只看哪一塊（肌肉的編號） */
   muscle: number;
   gear: Shot['gear'];
+  /** 不在手上的器材要不要半透明 */
+  ghost: Shot['ghost'];
   colors: { body: string; muscle: string };
   shade: (typeof SHADES)[number];
   lines: boolean;
@@ -76,6 +78,7 @@ export const initialDoc = (): GymDoc => ({
   paint: 'all',
   muscle: 0,
   gear: 'all',
+  ghost: 'auto',
   colors: { body: '#cad5e1', muscle: '#ff5a4e' },
   shade: 'clay',
   lines: true,
@@ -114,6 +117,7 @@ export function normalize(raw: unknown): GymDoc {
     paint: asOneOf(r.paint, PAINTS, d.paint),
     muscle: Math.round(asNumber(r.muscle, d.muscle, 0, 21)),
     gear: asOneOf(r.gear, GEARS, d.gear),
+    ghost: asOneOf(r.ghost, GHOSTS, d.ghost),
     colors: {
       body: asHex(colors.body, d.colors.body),
       muscle: asHex(colors.muscle, d.colors.muscle),
@@ -188,6 +192,7 @@ export function shotAt(
     muscles: musclesOf(d),
     mark: m && d.mark ? { region: m.region, good: wrong < 0.5, power: 1 } : null,
     gear: d.gear,
+    ghost: d.ghost,
     folds: d.folds,
     colors: d.colors,
   };

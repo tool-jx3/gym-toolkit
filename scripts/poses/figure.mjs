@@ -3,6 +3,7 @@
  * 座標：公分，地板是 0，人站著時臉朝 +z、左手在 +x；寫的是男生的大小，女生照身高比例縮。
  */
 import { Matrix4, Quaternion, Vector3 } from 'three';
+import { ankleOf, clash, clashes, hipOf, NAMES, Placed, shapesOf } from './shape.mjs';
 
 const RAD = Math.PI / 180;
 const X = new Vector3(1, 0, 0);
@@ -34,6 +35,14 @@ const ease = (t) => t * t * (3 - 2 * t);
 const PALM = 9;
 const WRIST = { male: [0.212, 0.52, -0.004], female: [0.184, 0.541, 0] };
 const HEIGHT = { male: 182, female: 171 };
+/** 人做得到的範圍（度）：大腿往內、往外轉；腳踝；前臂；手腕 */
+const HIP = [-35, 85];
+const ANKLE = 22;
+const TWIST = [-10, 140];
+const WRIST_BEND = 78;
+/** 貼著的時候皮會壓下去多少（公分） */
+const PRESS = 0.8;
+const over = (v, lo, hi) => Math.max(0, lo - v, v - hi);
 
 /** 姿勢裡的角度（沒寫的用這個） */
 export const STAND = {
@@ -89,6 +98,7 @@ export class Figure {
     this.waist = this.at('thighL').clone().add(this.at('thighR')).multiplyScalar(0.5);
     this.arms = Object.fromEntries(['L', 'R'].map((s) => [s, this.armRest(s)]));
     this.legs = Object.fromEntries(['L', 'R'].map((s) => [s, this.legRest(s)]));
+    this.shapes = shapesOf(skin, this.pivots, lib.FRAME.joints).shapes;
   }
   at(name) {
     return this.pivots[this.J[name]];
@@ -168,17 +178,32 @@ export class Figure {
   /* ---------- 一個姿勢 ---------- */
 
   /** 姿勢 → 世界座標的目標（腳踝、手心、膝蓋與手肘凸的方向） */
-  aim(pose, lift = {}) {
+  aim(pose, lift = {}, fix = {}) {
     const s = this.size;
     const spine = this.spine(pose, lift.hip ?? 0);
     const t = { ...spine, leg: {}, arm: {} };
     for (const side of ['L', 'R'])
-      t.leg[side] = this.aimLeg(pose[`leg${side}`], side, spine, lift[`leg${side}`] ?? 0, s);
+      t.leg[side] = this.aimLeg(
+        pose[`leg${side}`],
+        side,
+        spine,
+        lift[`leg${side}`] ?? 0,
+        s,
+        fix[`leg${side}`],
+      );
     const feet = Object.fromEntries(
       ['L', 'R'].map((side) => [side, this.leg(side, t, t.leg[side])]),
     );
     for (const side of ['L', 'R'])
-      t.arm[side] = this.aimArm(pose[`arm${side}`], side, t, feet, lift[`arm${side}`] ?? 0, s);
+      t.arm[side] = this.aimArm(
+        pose[`arm${side}`],
+        side,
+        t,
+        feet,
+        lift[`arm${side}`] ?? 0,
+        s,
+        fix[`arm${side}`],
+      );
     return t;
   }
   spine(pose, up) {
@@ -202,7 +227,7 @@ export class Figure {
       .add(c.clone().sub(this.waist).applyQuaternion(t.pelvis))
       .add(t.hip);
   }
-  aimLeg(l, side, t, up, s) {
+  aimLeg(l, side, t, up, s, fix) {
     const r = this.legs[side];
     const hip = this.hipAt(t, side);
     let at;
@@ -211,6 +236,7 @@ export class Figure {
     } else
       at = hip.clone().addScaledVector(vec(l.dir).normalize(), this.reach(r.l1, r.l2, l.bend ?? 4));
     at.y += up;
+    if (fix) at.add(fix.push);
     const dir = at.clone().sub(hip).normalize();
     const pole = l.pole
       ? vec(l.pole)
@@ -229,7 +255,9 @@ export class Figure {
         : Array.isArray(foot)
           ? axes(vec(foot[1]), vec(foot[0]))
           : null;
-    return { at, pole: across(pole, dir).normalize(), flat, foot };
+    const knee = across(pole, dir).normalize();
+    if (fix) knee.applyAxisAngle(dir, fix.spin * RAD);
+    return { at, pole: knee, flat, foot, loose: Array.isArray(foot) && !l.floor };
   }
   leg(side, t, l) {
     const r = this.legs[side];
@@ -243,8 +271,24 @@ export class Figure {
     const thigh = turnTo(r.u, rest, two.a, hinge);
     const shin = turnTo(r.w, rest, two.b, hinge);
     const foot =
-      l.footQ?.clone() ?? l.flat?.clone() ?? shin.clone().multiply(about(X, Number(l.foot)));
+      l.footQ?.clone() ??
+      (l.flat
+        ? l.loose
+          ? this.easeFoot(shin, l.flat)
+          : l.flat.clone()
+        : shin.clone().multiply(about(X, Number(l.foot))));
     return { hip, knee: two.mid, ankle: two.end, thigh, shin, foot, pole: two.pole };
+  }
+  /** 懸空的腳：往寫的方向轉，轉到腳踝做得到的地方為止 */
+  easeFoot(shin, want) {
+    const rel = shin.clone().invert().multiply(want);
+    const near = about(X, clamp(-ankleOf(rel).up, -30, 60));
+    for (let k = 1; k > 0; k -= 0.1) {
+      const q = near.clone().slerp(rel, k);
+      const { yaw, roll } = ankleOf(q);
+      if (Math.abs(yaw) <= ANKLE && Math.abs(roll) <= ANKLE) return shin.clone().multiply(q);
+    }
+    return shin.clone().multiply(near);
   }
   shoulder(t, side, toward) {
     const { S, k } = this.arms[side];
@@ -255,12 +299,19 @@ export class Figure {
     const move = V(-k * 2 * up, 4 * up, 2 * Math.max(0, d.z));
     return { move, at: this.inChest(t, S.clone().add(move)) };
   }
-  aimArm(a, side, t, feet, up, s) {
+  aimArm(a, side, t, feet, up, s, fix) {
     const r = this.arms[side];
     const chest = this.chestQ(t);
     const root = this.inChest(t, r.S);
     let at;
-    if (a.on) {
+    if (a.on === 'head') {
+      /* 扶著頭：off 是頭的座標 */
+      const q = chest.clone().multiply(t.head);
+      const mid = this.shapes.head.root.clone().sub(this.at('head')).applyQuaternion(q);
+      at = this.inChest(t, this.at('head'))
+        .add(mid)
+        .add(vec(a.off).multiplyScalar(s).applyQuaternion(q));
+    } else if (a.on) {
       const leg = feet[a.on.at(-1)];
       const name = a.on.slice(0, -1);
       const toe = V(0, -5, 12).applyQuaternion(leg.foot).add(leg.ankle);
@@ -279,6 +330,7 @@ export class Figure {
         .clone()
         .addScaledVector(vec(a.dir).normalize(), this.reach(r.l1, r.l2 + PALM * s, a.bend ?? 4));
     at.y += up;
+    if (fix) at.add(fix.push);
     const sh = this.shoulder(t, side, at);
     const dir = at.clone().sub(sh.at).normalize();
     const given = a.f && a.palm;
@@ -297,8 +349,11 @@ export class Figure {
       palm: a.palm && !given ? vec(a.palm) : null,
       pron: a.pron ?? 65,
     };
+    base.loose = !a.floor && !a.firm;
+    if (fix?.face && !a.firm) Object.assign(base, { face: fix.face, hand0: hand });
+    const spun = (pole) => (fix ? pole.applyAxisAngle(dir, fix.spin * RAD) : pole);
     if (a.pole)
-      return this.fixHand(side, t, { ...base, pole: across(vec(a.pole), dir).normalize() });
+      return this.fixHand(side, t, { ...base, pole: spun(across(vec(a.pole), dir).normalize()) });
     /* 轉一圈手肘，挑手腕與前臂最不扭的 */
     let best = null;
     for (let deg = -110; deg <= 110; deg += 10) {
@@ -314,11 +369,36 @@ export class Figure {
         (deg / (given || base.palm ? 60 : 20)) ** 2;
       if (!best || cost < best.cost) best = { cost, pole };
     }
-    return this.fixHand(side, t, { ...base, pole: best.pole });
+    return this.fixHand(side, t, { ...base, pole: spun(best.pole) });
   }
   /** 記下手掌現在的方向，之後手撐著不動時用 */
   fixHand(side, t, a) {
-    return { ...a, hand: this.arm(side, t, a).grip };
+    const r = this.arms[side];
+    if (a.face) {
+      /* 手心貼著皮，手指順著前臂、也往寫的方向靠 */
+      let way = this.arm(side, t, { ...a, hand: null }).fore;
+      for (let n = 0; n < 3; n++) {
+        const f = across(r.w.clone().applyQuaternion(way), a.face);
+        if (a.hand0) f.addScaledVector(across(Y.clone().applyQuaternion(a.hand0), a.face), 0.45);
+        a = { ...a, hand: axes(f, a.face) };
+        way = this.arm(side, t, a).fore;
+      }
+    }
+    let { grip, twist, bent, fore } = this.arm(side, t, a);
+    /* 懸空的手：前臂、手腕轉不到的部分就不轉 */
+    for (let n = 0; n < 4 && a.loose && (over(twist, ...TWIST) || bent > WRIST_BEND); n++) {
+      const to = twist > 215 ? TWIST[0] : clamp(twist, ...TWIST);
+      const pronate = (deg) => new Quaternion().setFromAxisAngle(r.w, -r.k * deg * RAD);
+      const rel = fore.clone().invert().multiply(grip).multiply(r.q.clone().invert());
+      const bend = rel.multiply(pronate(twist).invert());
+      const less = new Quaternion().slerp(
+        bend.w < 0 ? bend.set(-bend.x, -bend.y, -bend.z, -bend.w) : bend,
+        Math.min(1, WRIST_BEND / (bent || 1)),
+      );
+      const hand = fore.clone().multiply(less).multiply(pronate(to)).multiply(r.q);
+      ({ grip, twist, bent, fore } = this.arm(side, t, { ...a, hand }));
+    }
+    return { ...a, hand: grip };
   }
   arm(side, t, a) {
     const r = this.arms[side];
@@ -354,6 +434,7 @@ export class Figure {
       S,
       move,
       upper,
+      fore,
       fore0: fore.clone().multiply(pronate(twist * 0.12)),
       fore1: fore.clone().multiply(pronate(twist * 0.55)),
       fore2: fore.clone().multiply(pronate(twist)),
@@ -420,9 +501,205 @@ export class Figure {
       if (set.has(this.main[i])) y = Math.min(y, points[i * 3 + 1]);
     return y;
   }
-  /** 貼好地板的姿勢：sit＝屁股或身體貼地（seat＝坐在多高的椅子上）；手腳寫 floor 的貼地 */
-  settle(pose) {
+  /* ---------- 手腳停在表面、關節不過頭 ---------- */
+
+  /** 手腳與身體現在在哪裡（shape.mjs 的部位） */
+  parts(t, only = NAMES) {
+    const chest = this.chestQ(t);
+    const limb = {};
+    const legOf = (side) => (limb[`leg${side}`] ??= this.leg(side, t, t.leg[side]));
+    const armOf = (side) => (limb[`arm${side}`] ??= this.arm(side, t, t.arm[side]));
+    const make = (name) => {
+      const shape = this.shapes[name];
+      if (name === 'pelvis') return new Placed(shape, t.pelvis, t.hip, this.waist);
+      if (name === 'chest')
+        return new Placed(shape, chest, this.inChest(t, this.at('chest')), this.at('chest'));
+      if (name === 'head')
+        return new Placed(
+          shape,
+          chest.clone().multiply(t.head),
+          this.inChest(t, this.at('head')),
+          this.at('head'),
+        );
+      const side = name.at(-1);
+      const part = name.slice(0, -1);
+      const leg = this.legs[side];
+      if (part === 'thigh') return new Placed(shape, legOf(side).thigh, legOf(side).hip, leg.H);
+      if (part === 'shin') return new Placed(shape, legOf(side).shin, legOf(side).knee, leg.K);
+      if (part === 'foot') return new Placed(shape, legOf(side).foot, legOf(side).ankle, leg.A);
+      const r = this.arms[side];
+      const a = armOf(side);
+      if (part === 'upper') return new Placed(shape, a.upper, a.S, r.S);
+      if (part === 'fore') return new Placed(shape, a.fore1, a.mid, r.E);
+      const grip = this.skin.grips.find((g) => g.joint === this.J[name.replace('hand', 'grip')]);
+      return new Placed(shape, a.grip.clone().multiply(r.q.clone().invert()), a.palm, V(...grip.p));
+    };
+    return Object.fromEntries(only.map((n) => [n, make(n)]));
+  }
+  /** 一條腿這樣彎的代價：插到別的部位、髖部與腳踝轉過頭 */
+  legCost(side, t, parts) {
+    const l = this.leg(side, t, t.leg[side]);
+    const hip = hipOf(t.pelvis.clone().invert().multiply(l.thigh), side);
+    const foot = ankleOf(l.shin.clone().invert().multiply(l.foot));
+    let sum =
+      (over(hip.turn, ...HIP) / 7) ** 2 +
+      (over(foot.yaw, -ANKLE, ANKLE) / 7) ** 2 +
+      (over(foot.roll, -ANKLE, ANKLE) / 9) ** 2;
+    sum += (Math.max(0, 5 - l.knee.y) / 2) ** 2;
+    const own = this.parts(t, [`thigh${side}`, `shin${side}`, `foot${side}`]);
+    for (const a of Object.values(own))
+      for (const [name, b] of Object.entries(parts))
+        if (!(name in own) && clashes(a.shape.name, name) && /^(thigh|shin|foot)/.test(name))
+          sum += (Math.max(0, clash(a, b).deep - PRESS) / 1.2) ** 2;
+    return sum;
+  }
+  armCost(side, t, parts) {
+    const a = this.arm(side, t, t.arm[side]);
+    let sum =
+      (over(a.twist > 215 ? a.twist - 360 : a.twist, ...TWIST) / 9) ** 2 +
+      (over(a.bent, 0, WRIST_BEND) / 9) ** 2;
+    /* 手肘不要到地板下面 */
+    sum += (Math.max(0, 5 - a.mid.y) / 2) ** 2;
+    const own = this.parts(t, [`upper${side}`, `fore${side}`]);
+    for (const p of Object.values(own))
+      for (const [name, b] of Object.entries(parts))
+        if (clashes(p.shape.name, name) && !/^hand/.test(name))
+          sum += (Math.max(0, clash(p, b).deep - PRESS) / 1.2) ** 2;
+    return sum;
+  }
+  /** 貼好地板，再把插進身體的手腳移出來、扭過頭的膝蓋與手肘轉回來 */
+  settle(given) {
+    const pose = this.rest(given);
+    const fix = Object.fromEntries(
+      ['legL', 'legR', 'armL', 'armR'].map((k) => [k, { spin: 0, push: V() }]),
+    );
     const lift = {};
+    let t = this.floor(pose, fix, lift);
+    this.short = ['L', 'R'].map((side) => this.lack('arm', side, t).length());
+    for (let n = 0; n < 7; n++) {
+      let moved = 0;
+      for (const kind of ['leg', 'arm'])
+        for (const side of ['L', 'R']) {
+          const k = kind + side;
+          if (pose[k].as) continue;
+          /* firm＝照寫的擺（合掌的手腕本來就彎九十度） */
+          const turned = pose[k].firm ? 0 : this.unwind(kind, side, pose, lift, fix);
+          moved = Math.max(moved, Math.abs(turned - fix[k].spin) / 10);
+          fix[k].spin = turned;
+          t = this.aim(pose, lift, fix);
+          const { go, face } = this.shove(kind, side, t, pose[k]);
+          if (face) fix[k].face = fix[k].face ? fix[k].face.lerp(face, 0.6).normalize() : face;
+          fix[k].push.add(go);
+          moved = Math.max(moved, go.length());
+          t = this.aim(pose, lift, fix);
+          /* 搆不到的地方就不要再往外推 */
+          const miss = this.lack(kind, side, t);
+          if (miss.length() > 1) fix[k].push.sub(miss);
+        }
+      t = this.floor(pose, fix, lift);
+      if (moved < 0.4) break;
+    }
+    return t;
+  }
+  /** 平躺、沒有寫頭怎麼擺：頭往後放到地板上 */
+  rest(pose) {
+    const flat = (deg) => ({
+      ...pose,
+      chest: [(pose.chest[0] ?? 0) - deg * 0.25, ...pose.chest.slice(1)],
+      head: [(pose.head[0] ?? 0) - deg, ...pose.head.slice(1)],
+    });
+    const back = V(0, 0, -1).applyQuaternion(lean(pose.pelvis).multiply(lean(pose.chest)));
+    if (!pose.sit || back.y > -0.97 || pose.head.some((v) => v)) return pose;
+    for (let deg = 0; deg < 18; deg += 3) {
+      const t = this.floor(flat(deg), {});
+      if (this.low(this.points(this.local(t)), ['head']) < 1) return flat(deg);
+    }
+    return flat(18);
+  }
+  /** 膝蓋、手肘繞著「頭尾兩點的線」轉到最不勉強的地方 */
+  unwind(kind, side, pose, lift, fix) {
+    const k = kind + side;
+    const now = fix[k].spin;
+    const cost = (deg) => {
+      const t = this.aim(pose, lift, { ...fix, [k]: { ...fix[k], spin: deg } });
+      const parts = this.parts(t);
+      const two = this[kind](side, t, t[kind][side]);
+      /* 伸直的時候轉多少都看不太出來 */
+      const a = kind === 'leg' ? two.thigh : two.upper;
+      const b = kind === 'leg' ? two.shin : two.fore;
+      const bent = a.angleTo(b) / RAD;
+      const free = bent < 25 ? 120 : pose[k].pole ? 20 : 42;
+      return this[`${kind}Cost`](side, t, parts) + (deg / free) ** 2;
+    };
+    let best = [cost(now) - 0.05, now];
+    if (best[0] < 0.05) return now;
+    for (let deg = -100; deg <= 100; deg += 10) {
+      const c = cost(deg);
+      if (c < best[0]) best = [c, deg];
+    }
+    return best[1];
+  }
+  /** 手腳插進別的部位就推出來；要碰著的手離太遠就靠過去 */
+  shove(kind, side, t, limb) {
+    const parts = this.parts(t);
+    const go = V();
+    const tips = kind === 'leg' ? ['foot', 'shin'] : ['hand', 'fore'];
+    const hold = limb.on && this.holds(limb, parts);
+    for (const tip of tips)
+      for (const [name, b] of Object.entries(parts)) {
+        if (!clashes(tip + side, name)) continue;
+        /* 腿不讓手：手跟著腿走 */
+        if (kind === 'leg' && !/^(thigh|shin|foot)/.test(name)) continue;
+        if (tip === 'hand' && hold?.names.includes(name)) continue;
+        const hit = clash(parts[tip + side], b);
+        if (hit.deep <= PRESS + 0.3) continue;
+        /* 兩手、兩腳互相碰到：一邊讓一半 */
+        const share = name.slice(0, -1) === tip ? 0.5 : 0.8;
+        /* 手心朝著的那一面才是要碰的地方 */
+        const back = tip === 'hand' && limb.palm && !/^hand/.test(name) && vec(limb.palm).negate();
+        const out = back && back.normalize().dot(hit.out) > -0.3 ? back : hit.out;
+        out.multiplyScalar((hit.deep - PRESS) * share * (tip === tips[0] ? 1 : 0.7));
+        if (limb.floor) out.y = 0;
+        if (out.length() > go.length()) go.copy(out);
+      }
+    /* 扶著、抱著：只沿著手心的方向進出 */
+    if (hold) {
+      const deep = Math.max(...hold.names.map((n) => clash(parts[`hand${side}`], parts[n]).deep));
+      const gap = deep < -20 ? 0 : deep - PRESS;
+      go.addScaledVector(hold.out, clamp(gap * 0.8, -4, 5));
+    }
+    return { go: go.clampLength(0, 6), face: hold ? hold.out : null };
+  }
+  /** 手腳離要去的地方還差多少 */
+  lack(kind, side, t) {
+    const to = t[kind][side];
+    const now = this[kind](side, t, to);
+    return to.at.clone().sub(kind === 'leg' ? now.ankle : now.palm);
+  }
+  /** 手扶著哪裡、從哪一面扶 */
+  holds(limb, parts) {
+    if (limb.on === 'head') {
+      const out = V(limb.off[0] * 0.5, 0, limb.off[2]).applyQuaternion(parts.head.q);
+      return { names: ['head'], out: out.normalize() };
+    }
+    const s = limb.on.at(-1);
+    const names = {
+      thigh: ['thigh'],
+      knee: ['thigh', 'shin'],
+      shin: ['shin'],
+      ankle: ['shin', 'foot'],
+      heel: ['foot'],
+      toe: ['foot'],
+    }[limb.on.slice(0, -1)].map((n) => n + s);
+    const on = parts[names[0]];
+    const axis = on.shape.axis.clone().applyQuaternion(on.q);
+    const side = limb.palm ? vec(limb.palm).negate() : vec(limb.off ?? [0, 1, 0]);
+    const out = across(side, axis);
+    return { names, out: (out.lengthSq() > 0.05 ? out : side).normalize() };
+  }
+
+  /** 貼好地板的姿勢：sit＝屁股或身體貼地（seat＝坐在多高的椅子上）；手腳寫 floor 的貼地 */
+  floor(pose, fix, lift = {}) {
     const body = ['pelvis', 'chest', 'head', 'thighL', 'thighR'];
     const limbs = ['legL', 'legR', 'armL', 'armR'].filter((k) => pose[k].floor);
     const bonesOf = (k) =>
@@ -430,14 +707,21 @@ export class Figure {
         ? [`shin${k.at(-1)}`, `foot${k.at(-1)}`]
         : [`fore0${k.at(-1)}`, `fore1${k.at(-1)}`, `fore2${k.at(-1)}`, `grip${k.at(-1)}`];
     for (let i = 0; i < 6 && (pose.sit || limbs.length); i++) {
-      const pts = this.points(this.local(this.aim(pose, lift)));
+      let most = 0;
+      const pts = this.points(this.local(this.aim(pose, lift, fix)));
       if (pose.sit) {
         const over = this.low(pts, body) - (pose.seat ?? 0) * this.size;
         lift.hip = (lift.hip ?? 0) - over * 0.95 - 0.02;
+        most = Math.abs(over);
       }
-      for (const k of limbs) lift[k] = (lift[k] ?? 0) - this.low(pts, bonesOf(k)) * 0.9;
+      for (const k of limbs) {
+        const gap = this.low(pts, bonesOf(k));
+        lift[k] = (lift[k] ?? 0) - gap * 0.9;
+        most = Math.max(most, Math.abs(gap));
+      }
+      if (most < 0.15) break;
     }
-    return this.aim(pose, lift);
+    return this.aim(pose, lift, fix);
   }
 
   /* ---------- 一個姿勢到下一個 ---------- */

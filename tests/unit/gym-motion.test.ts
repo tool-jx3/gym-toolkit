@@ -54,7 +54,10 @@ import { amountOf, picksFor, STRETCH, suits, WARM } from '@/motion/routine';
 import { bend, sizedLegs } from '@/motion/skin';
 import { aimLook, poseOf, shotMarks } from '@/motion/stage';
 import { thumbUrl } from '@/motion/thumbs';
+// @ts-expect-error 只在做資料時用的程式，沒有型別
+import * as shape from '../../scripts/poses/shape.mjs';
 
+const { ankleOf, clash, clashes, hipOf, NAMES, placeAll, shapesOf } = shape;
 const root = new URL('../../src/motion/data/', import.meta.url);
 const kept = new Map<string, Uint8Array>();
 const data = (name: string): Uint8Array => {
@@ -418,6 +421,8 @@ describe('3D 檔', () => {
 describe('設定、匯出、提示詞', () => {
   it('壞掉的專案檔換回預設，數字夾在範圍裡', () => {
     expect(normalize(null)).toEqual(initialDoc());
+    expect(normalize({ ghost: 'on' }).ghost).toBe('on');
+    expect(normalize({ ghost: 1 }).ghost).toBe('auto');
     const d = normalize({ clip: 'nope', mistake: 'nope', speed: 9999, at: 99, sex: 'x', long: 1 });
     expect(d).toMatchObject({ clip: FIRST, mistake: '', speed: 200, sex: 'male', long: 256 });
     expect(d.at).toBe(clipOf(FIRST)!.seconds);
@@ -567,6 +572,39 @@ describe('瑜珈、皮拉提斯、伸展、溫和活動、按摩', () => {
           for (let i = 1; i < out.length; i += 3) low = Math.min(low, out[i]!);
           expect(low, `${o.id} ${sex} ${phase}`).toBeGreaterThan(-4);
           expect(low, `${o.id} ${sex} ${phase}`).toBeLessThan(4);
+        }
+      }
+  }, 60_000);
+  it('手腳沒有插進身體，大腿與腳踝沒有轉到做不到的角度', () => {
+    const pairs = (NAMES as string[]).flatMap((a) =>
+      NAMES.filter((b: string) => a < b && clashes(a, b) && !(a + b).includes('chest')).map(
+        (b: string) => [a, b] as const,
+      ),
+    );
+    const shapes = new Map<string, unknown>();
+    const j = (name: string) => FRAME.joints.indexOf(name);
+    for (const o of OWN)
+      for (const sex of SEXES) {
+        const kit = kitFor(o.id, sex);
+        const key = `${sex}-${kit.take.rig}`;
+        if (!shapes.has(key)) shapes.set(key, shapesOf(kit.skin, PIVOTS[sex], FRAME.joints).shapes);
+        for (const phase of [0, o.peak]) {
+          const p = poseOf(shotAt(doc(o.id, { sex }), kit, phase * clipOf(o.id)!.seconds));
+          const at = `${o.id} ${sex} ${phase}`;
+          const parts = placeAll(shapes.get(key), kit.skin, p, FRAME.joints);
+          for (const [a, b] of pairs)
+            expect(
+              Math.max(clash(parts[a], parts[b]).deep, clash(parts[b], parts[a]).deep),
+              `${at} ${a} ${b}`,
+            ).toBeLessThan(11);
+          const rel = (a: string, b: string) => p.q[j(a)]!.clone().invert().multiply(p.q[j(b)]!);
+          for (const s of ['L', 'R']) {
+            const { turn } = hipOf(rel('pelvis', `thigh${s}`), s);
+            expect(turn, `${at} 大腿${s}`).toBeLessThan(95);
+            expect(turn, `${at} 大腿${s}`).toBeGreaterThan(-95);
+            const { yaw, roll } = ankleOf(rel(`shin${s}`, `foot${s}`));
+            expect(Math.max(Math.abs(yaw), Math.abs(roll)), `${at} 腳踝${s}`).toBeLessThan(45);
+          }
         }
       }
   }, 60_000);

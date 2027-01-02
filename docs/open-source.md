@@ -54,6 +54,9 @@
 | 《Common Yoga Protocol》（印度 AYUSH 部） | GODL-India | 瑜珈停幾秒、先不要做的情況 |
 | 《Evidence-Based Massage Therapy》（Richard Lebert） | CC BY 4.0 | 滾筒與痠痛有沒有效 |
 | 《Managing Low Back Pain》（VA/DoD，2022）、《Physical Activity Guidelines for Americans》第 2 版 | 美國政府的作品 | 腰的動作、訓練的份量 |
+| 《Weight Training》（UGA PEDB Program，喬治亞大學） | CC BY 4.0 | 課表的說明：目標與次數、推和拉、大動作 |
+| 訓練的研究整理 12 篇：Iversen 2021、Schoenfeld 2021、Tsartsapakis 2026、Singer 2024、Refalo 2023、Plotkin 2022、Schumann 2022、Chaabene 2019、Afonso 2021、Van Hooren 2018、Jemni 2026、Bell 2023（名稱與 DOI 在 `src/plan/reasons.ts`） | CC BY 4.0 | 課表的說明，用自己的話寫 |
+| Currier 2023（BY-NC）、Baz-Valle 2022（BY-NC-ND）、ACSM 2026 的建議（BY-NC-ND） | 不能和 MIT 混用 | **不用**，只確認方向一致 |
 | 《Return to Life Through Contrology》（1945） | HathiTrust 列為公有領域 | **沒有用**：拿不到內文 |
 | 《Introduction to Exercise Science》 | CC BY 4.0 | **沒有用**：打不開內文 |
 | Otago 防跌運動手冊、NC State 瑜珈、《Physiotherapeutic Massage》（BY-ND）、LibreTexts《Concepts of Fitness》（NC-ND）、Lumen 與 Fanshawe 的課本（NC-SA） | 不能改寫，或不能和 MIT 混用 | **不用** |

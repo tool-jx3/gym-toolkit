@@ -3,7 +3,7 @@ import { createPreviewStore } from '@/core/storage';
 import type { Heat } from './heat';
 import { TOOL_ID } from './model';
 
-export type TabId = 'plan' | 'weight' | 'log' | 'output';
+export type TabId = 'plan' | 'why' | 'weight' | 'log' | 'output';
 interface View {
   tab: TabId;
   view: 'week' | 'progress' | 'body';

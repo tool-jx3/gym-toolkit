@@ -127,7 +127,7 @@
 | 瑜珈的停留時間與「先不要做」（`care.ts`） | 印度政府 AYUSH 部《Common Yoga Protocol》。書裡沒有的動作照最接近的那一個 |
 | 溫和活動的做法與份量 | 英國政府公開的衛教資料（OGL）、美國 VA/DoD《Managing Low Back Pain》 |
 | 練完伸展停 20～30 秒 | 衛教資料寫 15～20 秒，放寬一點 |
-| 重訓的次數、組數、一週幾天 | 和美國《Physical Activity Guidelines》第 2 版（2018）對過，沒有衝突 |
+| 重訓的次數、組數、休息、順序、一週幾天 | 十幾篇可以引用的研究整理、UGA 的課本與美國《Physical Activity Guidelines》，列在 [plan.md](plan.md) 3.9 |
 | 按摩：按哪裡、按多久、不要按的時候 | trigger-point-atlas（MIT） |
 | 滾筒與痠痛有沒有效 | Richard Lebert《Evidence-Based Massage Therapy》（CC BY 4.0） |
 
